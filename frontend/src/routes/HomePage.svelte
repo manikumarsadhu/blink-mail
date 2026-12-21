@@ -22,8 +22,8 @@
   <InboxBanner />
 
   {#if $inboxStore.loadingDetail}
-    <div class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-      Loading email...
+    <div class="rounded-3xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+      Loading message...
     </div>
   {:else if $inboxStore.selectedEmail}
     <EmailDetail email={$inboxStore.selectedEmail} />
@@ -31,27 +31,42 @@
     <InboxList />
   {/if}
 
-  <section class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-    <h2 class="text-base font-semibold text-slate-900">Why BlinkMail?</h2>
-    <div class="mt-3 grid gap-4 sm:grid-cols-3">
-      <div>
-        <h3 class="font-medium text-slate-800">Zero Registration</h3>
-        <p class="mt-1 text-xs leading-relaxed">
-          Your disposable address and private access token are generated instantly for your session.
-        </p>
+  <section class="grid gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/80">
+      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
       </div>
-      <div>
-        <h3 class="font-medium text-slate-800">Safe HTML Rendering</h3>
-        <p class="mt-1 text-xs leading-relaxed">
-          Scripts, trackers, and remote images are blocked by default before messages ever render.
-        </p>
+      <h3 class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">Zero Registration</h3>
+      <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+        Instant disposable address with a high-entropy private token bound to your session.
+      </p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/80">
+      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
       </div>
-      <div>
-        <h3 class="font-medium text-slate-800">Automatic Deletion</h3>
-        <p class="mt-1 text-xs leading-relaxed">
-          Inboxes, raw MIME data, and attachments automatically expire and are permanently purged.
-        </p>
+      <h3 class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">Tracker &amp; XSS Shield</h3>
+      <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+        Scripts are stripped, HTML runs in a strict sandbox, and tracking pixels stay blocked.
+      </p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/80">
+      <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <path stroke-linecap="round" d="M12 6v6l4 2" />
+        </svg>
       </div>
+      <h3 class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">Auto-Purge in 24h</h3>
+      <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+        Expired inboxes, raw MIME files, and attachments are permanently wiped from disk.
+      </p>
     </div>
   </section>
 </div>
