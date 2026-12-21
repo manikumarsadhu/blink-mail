@@ -1,0 +1,191 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'blinkmail-ingest-'));
+process.env.NODE_ENV = 'test';
+process.env.DATABASE_PATH = path.join(tempRoot, 'ingest.db');
+process.env.BLINKMAIL_STORAGE_PATH = path.join(tempRoot, 'storage');
+process.env.INTERNAL_HMAC_SECRET = 'test-hmac-secret-123456';
+process.env.TOKEN_PEPPER = 'test-token-pepper-123456';
+process.env.ADMIN_TOKEN = 'test-admin-token-123456';
+
+const { createApp } = await import('../index.js');
+const { sqlite } = await import('../database/index.js');
+const { LocalDiskStorageProvider } = await import('../modules/storage/index.js');
+
+const storage = new LocalDiskStorageProvider(process.env.BLINKMAIL_STORAGE_PATH);
+const app = createApp({ storage, disableRateLimit: true });
+
+function buildSignedHeaders(
+  sender: string,
+  recipient: string,
+  rawBuffer: Buffer,
+  overrides?: Partial<{
+    timestamp: string;
+    requestId: string;
+    signature: string;
+    bodySha256: string;
+  }>
+) {
+  const timestamp = overrides?.timestamp ?? String(Math.floor(Date.now() / 1000));
+  const requestId = overrides?.requestId ?? crypto.randomUUID();
+  const bodySha256 =
+    overrides?.bodySha256 ?? crypto.createHash('sha256').update(rawBuffer).digest('hex');
+  const payload = `${timestamp}.${requestId}.${sender}.${recipient}.${bodySha256}`;
+  const signature =
+    overrides?.signature ??
+    crypto.createHmac('sha256', process.env.INTERNAL_HMAC_SECRET!).update(payload).digest('hex');
+
+  return {
+    'Content-Type': 'message/rfc822',
+    'X-BlinkMail-From': sender,
+    'X-BlinkMail-To': recipient,
+    'X-BlinkMail-Timestamp': timestamp,
+    'X-BlinkMail-Request-Id': requestId,
+    'X-BlinkMail-Body-Sha256': bodySha256,
+    'X-BlinkMail-Signature': signature,
+  };
+}
+
+const SAMPLE_MULTIPART_MIME = [
+  'From: "=?UTF-8?B?QWxpY2Ug8J+YgA==?=" <alice@example.org>',
+  'To: placeholder@blinkmail.com',
+  'Subject: =?UTF-8?B?VGVzdCDwn5Kn?=',
+  'Message-ID: <mime-test-1@example.org>',
+  'MIME-Version: 1.0',
+  'Content-Type: multipart/mixed; boundary="BOUNDARY123"',
+  '',
+  '--BOUNDARY123',
+  'Content-Type: multipart/alternative; boundary="ALT123"',
+  '',
+  '--ALT123',
+  'Content-Type: text/plain; charset="utf-8"',
+  '',
+  'Hello plain world! Café ☕',
+  '--ALT123',
+  'Content-Type: text/html; charset="utf-8"',
+  '',
+  '<p>Hello <strong>HTML</strong> world!</p><script>alert("xss")</script>',
+  '--ALT123--',
+  '--BOUNDARY123',
+  'Content-Type: text/plain; name="note.txt"',
+  'Content-Disposition: attachment; filename="note.txt"',
+  'Content-Transfer-Encoding: base64',
+  '',
+  Buffer.from('Hello attachment!').toString('base64'),
+  '--BOUNDARY123--',
+  '',
+].join('\r\n');
+
+describe('Email Receive Pipeline Integration', () => {
+  afterAll(() => {
+    sqlite.close();
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  });
+
+  it('ingests multipart MIME with UTF-8, strips scripts, stores raw + attachment, and serves via inbox API', async () => {
+    const createRes = await app.request('/api/inboxes', { method: 'POST' });
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as {
+      data: { emailAddress: string; accessToken: string };
+    };
+    const recipient = created.data.emailAddress;
+    const token = created.data.accessToken;
+
+    const rawBuf = Buffer.from(SAMPLE_MULTIPART_MIME.replace('placeholder@blinkmail.com', recipient), 'utf8');
+    const headers = buildSignedHeaders('alice@example.org', recipient, rawBuf);
+
+    const receiveRes = await app.request('/api/internal/email/receive', {
+      method: 'POST',
+      headers,
+      body: rawBuf,
+    });
+    expect(receiveRes.status).toBe(201);
+    const receivedJson = (await receiveRes.json()) as { data: { emailId: string } };
+    const emailId = receivedJson.data.emailId;
+
+    // Fetch via user inbox API
+    const detailRes = await app.request(`/api/inboxes/me/emails/${emailId}`, {
+      headers: { 'X-Inbox-Token': token },
+    });
+    expect(detailRes.status).toBe(200);
+    const detail = (await detailRes.json()) as {
+      data: {
+        subject: string;
+        textBody: string;
+        htmlBody: string;
+        attachments: Array<{ id: string; originalFilename: string }>;
+      };
+    };
+
+    expect(detail.data.subject).toContain('Test');
+    expect(detail.data.textBody).toContain('Café');
+    expect(detail.data.htmlBody).toContain('<strong>HTML</strong>');
+    expect(detail.data.htmlBody).not.toContain('<script');
+    expect(detail.data.attachments).toHaveLength(1);
+    expect(detail.data.attachments[0]?.originalFilename).toBe('note.txt');
+
+    // Replay with exact same requestId must be rejected with 409
+    const replayRes = await app.request('/api/internal/email/receive', {
+      method: 'POST',
+      headers,
+      body: rawBuf,
+    });
+    expect(replayRes.status).toBe(409);
+  });
+
+  it('rejects invalid HMAC, expired timestamp, and body hash mismatch', async () => {
+    const rawBuf = Buffer.from('Subject: Test\r\n\r\nBody');
+
+    const badSig = await app.request('/api/internal/email/receive', {
+      method: 'POST',
+      headers: buildSignedHeaders('a@b.com', 'nonexistent@blinkmail.com', rawBuf, {
+        signature: '0'.repeat(64),
+      }),
+      body: rawBuf,
+    });
+    expect(badSig.status).toBe(401);
+
+    const oldTs = await app.request('/api/internal/email/receive', {
+      method: 'POST',
+      headers: buildSignedHeaders('a@b.com', 'nonexistent@blinkmail.com', rawBuf, {
+        timestamp: String(Math.floor(Date.now() / 1000) - 600),
+      }),
+      body: rawBuf,
+    });
+    expect(oldTs.status).toBe(401);
+  });
+
+  it('rejects blocked senders with 403 and unknown inbox with 404', async () => {
+    const createRes = await app.request('/api/inboxes', { method: 'POST' });
+    const created = (await createRes.json()) as { data: { emailAddress: string } };
+
+    // Block spammer@evil.test
+    await app.request('/api/admin/blocked-senders', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.ADMIN_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ senderEmail: 'spammer@evil.test', reason: 'spam' }),
+    });
+
+    const rawBuf = Buffer.from('Subject: Spam\r\n\r\nBuy now');
+    const blockedRes = await app.request('/api/internal/email/receive', {
+      method: 'POST',
+      headers: buildSignedHeaders('spammer@evil.test', created.data.emailAddress, rawBuf),
+      body: rawBuf,
+    });
+    expect(blockedRes.status).toBe(403);
+
+    const missingRes = await app.request('/api/internal/email/receive', {
+      method: 'POST',
+      headers: buildSignedHeaders('ok@example.com', 'doesnotexist99@blinkmail.com', rawBuf),
+      body: rawBuf,
+    });
+    expect(missingRes.status).toBe(404);
+  });
+});

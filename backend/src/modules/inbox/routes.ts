@@ -1,0 +1,150 @@
+import crypto from 'node:crypto';
+import { Hono } from 'hono';
+import { eq } from 'drizzle-orm';
+import { db } from '../../database/index.js';
+import { adminSettings, attachments, emails, inboxes } from '../../database/schema.js';
+import { env } from '../../config/env.js';
+import { requireInboxAuth, type AuthenticatedInbox } from '../../middleware/auth.js';
+import {
+  generateAccessToken,
+  generateRandomLocalPart,
+  hashAccessToken,
+  isValidLocalPart,
+} from '../../utils/crypto.js';
+import type { StorageProvider } from '../storage/index.js';
+
+async function getReservedLocalParts(): Promise<Set<string>> {
+  const reserved = new Set(env.RESERVED_LOCAL_PARTS);
+  const row = await db
+    .select()
+    .from(adminSettings)
+    .where(eq(adminSettings.settingKey, 'reserved_local_parts'))
+    .limit(1);
+  if (row[0]?.settingValue) {
+    for (const part of row[0].settingValue.split(',')) {
+      const clean = part.trim().toLowerCase();
+      if (clean) reserved.add(clean);
+    }
+  }
+  return reserved;
+}
+
+async function getInboxLifetimeHours(): Promise<number> {
+  const row = await db
+    .select()
+    .from(adminSettings)
+    .where(eq(adminSettings.settingKey, 'inbox_lifetime_hours'))
+    .limit(1);
+  const parsed = Number(row[0]?.settingValue);
+  if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 168) {
+    return parsed;
+  }
+  return env.INBOX_LIFETIME_HOURS;
+}
+
+export function createInboxRoutes(storage: StorageProvider) {
+  const router = new Hono<{ Variables: { inbox: AuthenticatedInbox } }>();
+
+  router.post('/', async (c) => {
+    const reserved = await getReservedLocalParts();
+    const lifetimeHours = await getInboxLifetimeHours();
+    const domain = env.EMAIL_DOMAIN.toLowerCase();
+
+    let emailAddress = '';
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const localPart = generateRandomLocalPart(env.EMAIL_LOCAL_PART_LENGTH);
+      if (reserved.has(localPart) || !isValidLocalPart(localPart)) continue;
+
+      const candidate = `${localPart}@${domain}`;
+      const existing = await db
+        .select({ id: inboxes.id })
+        .from(inboxes)
+        .where(eq(inboxes.emailAddress, candidate))
+        .limit(1);
+
+      if (existing.length === 0) {
+        emailAddress = candidate;
+        break;
+      }
+    }
+
+    if (!emailAddress) {
+      return c.json(
+        { success: false, error: 'Unable to allocate unique email address. Please retry.' },
+        503
+      );
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + lifetimeHours * 3600 * 1000);
+    const accessToken = generateAccessToken();
+    const accessTokenHash = hashAccessToken(accessToken);
+
+    await db.insert(inboxes).values({
+      id: crypto.randomUUID(),
+      emailAddress,
+      accessTokenHash,
+      createdAt: now,
+      expiresAt,
+      status: 'active',
+    });
+
+    return c.json(
+      {
+        success: true,
+        data: {
+          emailAddress,
+          accessToken,
+          createdAt: now.toISOString(),
+          expiresAt: expiresAt.toISOString(),
+          status: 'active',
+        },
+        message: 'Inbox created successfully',
+      },
+      201
+    );
+  });
+
+  router.get('/me', requireInboxAuth, (c) => {
+    const inbox = c.get('inbox');
+    return c.json({
+      success: true,
+      data: {
+        emailAddress: inbox.emailAddress,
+        createdAt: inbox.createdAt.toISOString(),
+        expiresAt: inbox.expiresAt.toISOString(),
+        status: inbox.status,
+      },
+    });
+  });
+
+  router.delete('/me', requireInboxAuth, async (c) => {
+    const inbox = c.get('inbox');
+
+    const inboxEmails = await db
+      .select({ id: emails.id, rawStoragePath: emails.rawStoragePath })
+      .from(emails)
+      .where(eq(emails.inboxId, inbox.id));
+
+    for (const em of inboxEmails) {
+      const atts = await db
+        .select({ storagePath: attachments.storagePath })
+        .from(attachments)
+        .where(eq(attachments.emailId, em.id));
+      for (const att of atts) {
+        await storage.delete(att.storagePath).catch(() => null);
+      }
+      await storage.delete(em.rawStoragePath).catch(() => null);
+    }
+
+    await db.delete(inboxes).where(eq(inboxes.id, inbox.id));
+
+    return c.json({
+      success: true,
+      data: { deleted: true },
+      message: 'Inbox deleted successfully',
+    });
+  });
+
+  return router;
+}

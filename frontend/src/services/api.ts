@@ -1,0 +1,112 @@
+import type {
+  ApiResponse,
+  CreatedInbox,
+  EmailDetail,
+  EmailSummary,
+  InboxInfo,
+} from '../../../shared/types/index.js';
+
+const API_BASE = '/api';
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  token?: string | null
+): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (token) {
+    headers.set('X-Inbox-Token', token);
+  }
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const payload = (await res.json().catch(() => null)) as ApiResponse<T> | null;
+
+  if (!res.ok || !payload?.success) {
+    const msg = payload?.error || payload?.message || `Request failed (${res.status})`;
+    throw new ApiError(msg, res.status);
+  }
+
+  return payload.data as T;
+}
+
+export const blinkApi = {
+  createInbox(): Promise<CreatedInbox> {
+    return request<CreatedInbox>('/inboxes', { method: 'POST' });
+  },
+
+  getInbox(token: string): Promise<InboxInfo> {
+    return request<InboxInfo>('/inboxes/me', {}, token);
+  },
+
+  deleteInbox(token: string): Promise<{ deleted: boolean }> {
+    return request<{ deleted: boolean }>('/inboxes/me', { method: 'DELETE' }, token);
+  },
+
+  listEmails(token: string, page = 1, limit = 50): Promise<{ emails: EmailSummary[]; total: number }> {
+    return request<{ emails: EmailSummary[]; total: number }>(
+      `/inboxes/me/emails?page=${page}&limit=${limit}`,
+      {},
+      token
+    );
+  },
+
+  getEmail(token: string, emailId: string): Promise<EmailDetail> {
+    return request<EmailDetail>(`/inboxes/me/emails/${encodeURIComponent(emailId)}`, {}, token);
+  },
+
+  markAsRead(token: string, emailId: string): Promise<{ isRead: boolean }> {
+    return request<{ isRead: boolean }>(
+      `/inboxes/me/emails/${encodeURIComponent(emailId)}/read`,
+      { method: 'PATCH' },
+      token
+    );
+  },
+
+  deleteEmail(token: string, emailId: string): Promise<{ deleted: boolean }> {
+    return request<{ deleted: boolean }>(
+      `/inboxes/me/emails/${encodeURIComponent(emailId)}`,
+      { method: 'DELETE' },
+      token
+    );
+  },
+
+  async downloadAttachment(token: string, attachmentId: string, filename: string): Promise<void> {
+    const res = await fetch(
+      `${API_BASE}/inboxes/me/attachments/${encodeURIComponent(attachmentId)}`,
+      {
+        headers: {
+          'X-Inbox-Token': token,
+        },
+      }
+    );
+    if (!res.ok) {
+      throw new ApiError(`Failed to download attachment (${res.status})`, res.status);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+};

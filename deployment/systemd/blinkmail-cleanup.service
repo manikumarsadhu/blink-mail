@@ -1,0 +1,16 @@
+[Unit]
+Description=BlinkMail Expired Inbox Cleanup Job
+After=network.target
+
+[Service]
+Type=oneshot
+User=blinkmail
+Group=blinkmail
+WorkingDirectory=/opt/blinkmail/backend
+EnvironmentFile=/etc/blinkmail/backend.env
+ExecStart=/usr/bin/node --max-old-space-size=256 dist/modules/cleanup/cli.js
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/blinkmail

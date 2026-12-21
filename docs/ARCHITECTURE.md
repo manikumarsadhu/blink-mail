@@ -83,10 +83,10 @@ Before production deployment (Phase 5 & Phase 7), the following must be provided
 ## 5. Phased Implementation Checklist
 
 - [x] **Phase 1 — Architecture & Feasibility:** Workspace inspection, Cloudflare Email Routing & Workers verification, GCP Always Free analysis, architecture & risk plan.
-- [ ] **Phase 2 — Project Initialization:** Monorepo structure (`frontend/`, `backend/`, `email-worker/`, `shared/`, `deployment/`, `docs/`), TypeScript strict mode, Tailwind CSS, Drizzle + SQLite, `.env.example`, Git init.
-- [ ] **Phase 3 — Frontend:** Home page, inbox list, email detail view (sanitized HTML/text + attachments), privacy/FAQ/contact pages, responsive UI.
-- [ ] **Phase 4 — Backend:** Drizzle schema & migrations, inbox generation & token hashing, public/internal/admin APIs, rate limiting, security headers, validation.
-- [ ] **Phase 5 — Email Infrastructure:** Cloudflare Email Worker, HMAC-signed `POST /api/internal/email/receive`, MIME parser, storage abstraction, integration tests.
-- [ ] **Phase 6 — Cleanup & Reliability:** Expiration cleanup service, backup/restore scripts, disk monitoring, structured logging.
-- [ ] **Phase 7 — Deployment:** Caddyfile, `systemd` service & cleanup timer, firewall/permissions, manual DNS & SSL guide.
-- [ ] **Phase 8 — Final Verification:** End-to-end tests, security checks, mobile responsiveness, cost & cleanup verification.
+- [x] **Phase 2 — Project Initialization:** Monorepo structure (`frontend/`, `backend/`, `email-worker/`, `shared/`, `deployment/`, `docs/`), TypeScript strict mode, Tailwind CSS, Drizzle + SQLite, `.env.example`, Git init.
+- [x] **Phase 3 — Frontend:** Home page, inbox list, email detail view (sanitized HTML/text + attachments), privacy/FAQ/contact pages, responsive UI.
+- [x] **Phase 4 — Backend:** Drizzle schema & migrations, inbox generation & token hashing, public/internal/admin APIs, rate limiting, security headers, validation.
+- [x] **Phase 5 — Email Infrastructure:** Cloudflare Email Worker, HMAC-signed `POST /api/internal/email/receive`, MIME parser, storage abstraction, integration tests.
+- [x] **Phase 6 — Cleanup & Reliability:** Expiration cleanup service, backup/restore scripts, disk monitoring, structured logging.
+- [x] **Phase 7 — Deployment:** Caddyfile, `systemd` service & cleanup timer, firewall/permissions, manual DNS & SSL guide.
+- [x] **Phase 8 — Final Verification:** End-to-end tests, security checks, mobile responsiveness, cost & cleanup verification.

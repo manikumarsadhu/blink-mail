@@ -1,0 +1,38 @@
+# Replace blinkmail.com and api.blinkmail.com with your configured domain(s)
+blinkmail.com, www.blinkmail.com {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Reverse-proxy API requests to Hono backend
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	# Serve compiled Svelte 5 SPA static assets
+	handle {
+		root * /opt/blinkmail/frontend/dist
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+api.blinkmail.com {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:3000
+}
