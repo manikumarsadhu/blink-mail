@@ -6,7 +6,7 @@ set -euo pipefail
 
 echo "[setup] Updating packages..."
 apt-get update -y
-apt-get install -y curl git sqlite3 ufw debian-keyring debian-archive-keyring apt-transport-https
+apt-get install -y curl git sqlite3 ufw build-essential debian-keyring debian-archive-keyring apt-transport-https
 
 # Install Node.js LTS (22.x)
 if ! command -v node >/dev/null 2>&1; then

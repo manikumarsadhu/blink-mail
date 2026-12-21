@@ -10,13 +10,13 @@ echo "[deploy] Pulling latest code..."
 git pull --ff-only
 
 echo "[deploy] Installing dependencies..."
-npm ci
+HOME=/tmp npm ci --cache /tmp/.npm
 
 echo "[deploy] Building shared, backend, and frontend..."
-npm run build
+HOME=/tmp npm run build
 
 echo "[deploy] Running database migrations..."
-"${APP_DIR}/deployment/scripts/migrate.sh"
+HOME=/tmp "${APP_DIR}/deployment/scripts/migrate.sh"
 
 echo "[deploy] Updating Caddyfile & systemd units..."
 sudo cp "${APP_DIR}/deployment/caddy/Caddyfile" /etc/caddy/Caddyfile
