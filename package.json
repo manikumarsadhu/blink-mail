@@ -1,0 +1,25 @@
+{
+  "name": "blinkmail",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BlinkMail — Email. Instantly. Privately.",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "email-worker",
+    "shared"
+  ],
+  "scripts": {
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build": "npm --workspace=shared run typecheck && npm --workspace=backend run build && npm --workspace=frontend run build",
+    "test": "npm --workspace=backend run test && npm --workspace=frontend run test",
+    "typecheck": "npm --workspace=shared run typecheck && npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck && npm --workspace=email-worker run typecheck"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true
+  }
+}
