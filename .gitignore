@@ -23,7 +23,7 @@ build/
 *.sqlite
 *.sqlite3
 data/
-storage/
+/storage/
 var/
 
 # Logs & OS
