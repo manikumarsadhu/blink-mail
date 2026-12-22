@@ -50,21 +50,74 @@ export function createInboxRoutes(storage: StorageProvider) {
     const lifetimeHours = await getInboxLifetimeHours();
     const domain = env.EMAIL_DOMAIN.toLowerCase();
 
-    let emailAddress = '';
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const localPart = generateRandomLocalPart(env.EMAIL_LOCAL_PART_LENGTH);
-      if (reserved.has(localPart) || !isValidLocalPart(localPart)) continue;
+    const body = (await c.req.json().catch(() => null)) as { localPart?: unknown } | null;
+    const requestedLocalPart =
+      typeof body?.localPart === 'string' ? body.localPart.trim().toLowerCase() : '';
 
-      const candidate = `${localPart}@${domain}`;
+    let emailAddress = '';
+
+    if (requestedLocalPart) {
+      if (!isValidLocalPart(requestedLocalPart)) {
+        return c.json(
+          {
+            success: false,
+            error:
+              'Invalid address name. Use 3–64 lowercase letters, numbers, dots, underscores, or hyphens.',
+          },
+          400
+        );
+      }
+      if (reserved.has(requestedLocalPart)) {
+        return c.json({ success: false, error: 'This address name is reserved.' }, 400);
+      }
+
+      const candidate = `${requestedLocalPart}@${domain}`;
       const existing = await db
-        .select({ id: inboxes.id })
+        .select()
         .from(inboxes)
         .where(eq(inboxes.emailAddress, candidate))
         .limit(1);
 
-      if (existing.length === 0) {
-        emailAddress = candidate;
-        break;
+      const existingRow = existing[0];
+      if (existingRow) {
+        if (existingRow.status === 'active' && existingRow.expiresAt.getTime() > Date.now()) {
+          return c.json({ success: false, error: 'This email address is already in use.' }, 409);
+        }
+        // Purge expired/deleted row and its files so the custom name can be reused
+        const oldEmails = await db
+          .select({ id: emails.id, rawStoragePath: emails.rawStoragePath })
+          .from(emails)
+          .where(eq(emails.inboxId, existingRow.id));
+        for (const em of oldEmails) {
+          const atts = await db
+            .select({ storagePath: attachments.storagePath })
+            .from(attachments)
+            .where(eq(attachments.emailId, em.id));
+          for (const att of atts) {
+            await storage.delete(att.storagePath).catch(() => null);
+          }
+          await storage.delete(em.rawStoragePath).catch(() => null);
+        }
+        await db.delete(inboxes).where(eq(inboxes.id, existingRow.id));
+      }
+
+      emailAddress = candidate;
+    } else {
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const localPart = generateRandomLocalPart(env.EMAIL_LOCAL_PART_LENGTH);
+        if (reserved.has(localPart) || !isValidLocalPart(localPart)) continue;
+
+        const candidate = `${localPart}@${domain}`;
+        const existing = await db
+          .select({ id: inboxes.id })
+          .from(inboxes)
+          .where(eq(inboxes.emailAddress, candidate))
+          .limit(1);
+
+        if (existing.length === 0) {
+          emailAddress = candidate;
+          break;
+        }
       }
     }
 

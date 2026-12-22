@@ -97,10 +97,10 @@ function createInboxStore() {
     await generateNewInbox();
   }
 
-  async function generateNewInbox(): Promise<void> {
-    update((s) => ({ ...s, loadingInbox: true, error: null, selectedEmail: null, emails: [] }));
+  async function generateNewInbox(localPart?: string): Promise<boolean> {
+    update((s) => ({ ...s, loadingInbox: true, error: null }));
     try {
-      const created = await blinkApi.createInbox();
+      const created = await blinkApi.createInbox(localPart);
       const inbox: InboxInfo = {
         emailAddress: created.emailAddress,
         createdAt: created.createdAt,
@@ -112,14 +112,18 @@ function createInboxStore() {
         ...s,
         inbox,
         accessToken: created.accessToken,
+        emails: [],
+        selectedEmail: null,
         loadingInbox: false,
       }));
+      return true;
     } catch (err) {
       update((s) => ({
         ...s,
         loadingInbox: false,
         error: err instanceof Error ? err.message : 'Failed to create temporary inbox.',
       }));
+      return false;
     }
   }
 

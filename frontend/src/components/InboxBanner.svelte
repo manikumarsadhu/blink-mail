@@ -5,6 +5,8 @@
 
   let copied = $state(false);
   let nowMs = $state(Date.now());
+  let showCustom = $state(false);
+  let customName = $state('');
 
   onMount(() => {
     const timer = setInterval(() => {
@@ -12,6 +14,23 @@
     }, 1000);
     return () => clearInterval(timer);
   });
+
+  async function handleCustomSubmit(e: Event) {
+    e.preventDefault();
+    const clean = customName.trim().toLowerCase();
+    if (!clean) return;
+    const ok = await inboxStore.generateNewInbox(clean);
+    if (ok) {
+      customName = '';
+      showCustom = false;
+    }
+  }
+
+  let domainSuffix = $derived(
+    $inboxStore.inbox?.emailAddress.includes('@')
+      ? $inboxStore.inbox.emailAddress.split('@')[1]
+      : 'blinkmail.com'
+  );
 
   async function copyEmail() {
     const addr = $inboxStore.inbox?.emailAddress;
@@ -121,6 +140,17 @@
 
         <button
           type="button"
+          onclick={() => (showCustom = !showCustom)}
+          disabled={$inboxStore.loadingInbox}
+          class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-3 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 {showCustom
+            ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300'
+            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}"
+        >
+          Custom
+        </button>
+
+        <button
+          type="button"
           onclick={() => inboxStore.deleteCurrentInbox()}
           disabled={!$inboxStore.inbox || $inboxStore.loadingInbox}
           class="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 py-3 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-500/30 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
@@ -148,5 +178,35 @@
         <span>Auto-refresh (10s)</span>
       </label>
     </div>
+
+    {#if showCustom}
+      <form
+        onsubmit={handleCustomSubmit}
+        class="mt-4 flex flex-col items-stretch justify-center gap-2 border-t border-slate-200/80 pt-4 dark:border-slate-800 sm:flex-row sm:items-center"
+      >
+        <div class="flex flex-1 items-center overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-indigo-500 dark:border-slate-700 dark:bg-slate-900">
+          <input
+            type="text"
+            bind:value={customName}
+            placeholder="e.g. mani, tarun, abhi"
+            minlength="3"
+            maxlength="64"
+            required
+            aria-label="Custom email local part"
+            class="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
+          />
+          <span class="border-l border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
+            @{domainSuffix}
+          </span>
+        </div>
+        <button
+          type="submit"
+          disabled={$inboxStore.loadingInbox || !customName.trim()}
+          class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer"
+        >
+          Create Custom
+        </button>
+      </form>
+    {/if}
   </div>
 </section>

@@ -33,5 +33,5 @@ export function constantTimeEqual(a: string, b: string): boolean {
 }
 
 export function isValidLocalPart(localPart: string): boolean {
-  return /^[a-z0-9][a-z0-9._-]{2,62}[a-z0-9]$/.test(localPart);
+  return /^[a-z0-9][a-z0-9._-]{1,62}[a-z0-9]$/.test(localPart);
 }

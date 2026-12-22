@@ -197,6 +197,40 @@ describe('BlinkMail Backend API', () => {
     expect(json.data.totalInboxesCreated).toBeGreaterThanOrEqual(1);
   });
 
+  it('supports custom localPart, rejects reserved, invalid, and duplicate active addresses', async () => {
+    const customRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localPart: 'Mani' }),
+    });
+    expect(customRes.status).toBe(201);
+    const customJson = (await customRes.json()) as {
+      data: { emailAddress: string; accessToken: string };
+    };
+    expect(customJson.data.emailAddress).toBe('mani@blinkmail.com');
+
+    const dupRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localPart: 'mani' }),
+    });
+    expect(dupRes.status).toBe(409);
+
+    const reservedRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localPart: 'admin' }),
+    });
+    expect(reservedRes.status).toBe(400);
+
+    const invalidRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localPart: 'a!' }),
+    });
+    expect(invalidRes.status).toBe(400);
+  });
+
   it('enforces rate limiting when enabled', async () => {
     const limitedApp = createApp({ storage, disableRateLimit: false });
     let lastStatus = 200;

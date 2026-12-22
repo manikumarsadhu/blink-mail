@@ -47,8 +47,12 @@ async function request<T>(
 }
 
 export const blinkApi = {
-  createInbox(): Promise<CreatedInbox> {
-    return request<CreatedInbox>('/inboxes', { method: 'POST' });
+  createInbox(localPart?: string): Promise<CreatedInbox> {
+    const clean = localPart?.trim();
+    return request<CreatedInbox>('/inboxes', {
+      method: 'POST',
+      ...(clean ? { body: JSON.stringify({ localPart: clean }) } : {}),
+    });
   },
 
   getInbox(token: string): Promise<InboxInfo> {

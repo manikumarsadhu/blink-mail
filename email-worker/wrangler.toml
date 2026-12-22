@@ -3,8 +3,8 @@ main = "src/index.ts"
 compatibility_date = "2025-02-01"
 
 [vars]
-ALLOWED_DOMAIN = "blinkmail.com"
-BACKEND_RECEIVE_URL = "https://api.blinkmail.com/api/internal/email/receive"
+ALLOWED_DOMAIN = "sadhugmail.com"
+BACKEND_RECEIVE_URL = "https://api.sadhugmail.com/api/internal/email/receive"
 MAX_EMAIL_SIZE_BYTES = "15728640"
 
 # Set secrets via:
