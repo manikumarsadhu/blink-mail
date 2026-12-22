@@ -7,7 +7,7 @@
   let showEmailsPane = $state(false);
 
   onMount(() => {
-    void inboxStore.init();
+    inboxStore.hydrateFromSession();
 
     const interval = setInterval(() => {
       if ($inboxStore.autoRefresh && $inboxStore.accessToken && !$inboxStore.loadingEmails) {

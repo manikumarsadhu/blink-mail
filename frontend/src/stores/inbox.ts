@@ -65,6 +65,17 @@ function createInboxStore() {
   const store = writable<InboxState>(initialState);
   const { subscribe, update } = store;
 
+  function hydrateFromSession(): void {
+    const saved = loadSession();
+    if (!saved) return;
+    update((s) => ({
+      ...s,
+      inbox: saved.inbox,
+      accessToken: saved.accessToken,
+      error: null,
+    }));
+  }
+
   async function init(): Promise<void> {
     const saved = loadSession();
     if (saved) {
@@ -208,6 +219,7 @@ function createInboxStore() {
 
   return {
     subscribe,
+    hydrateFromSession,
     init,
     generateNewInbox,
     deleteCurrentInbox,
