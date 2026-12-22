@@ -18,6 +18,15 @@ export interface ParsedEmailData {
   attachments: ParsedAttachment[];
 }
 
+const SAFE_INLINE_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+]);
+const MAX_INLINE_IMAGE_BYTES = 2 * 1024 * 1024;
+
 const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
     'a', 'b', 'blockquote', 'br', 'code', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -30,8 +39,30 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
     '*': ['style'],
   },
   allowedSchemes: ['http', 'https', 'mailto'],
+  allowedSchemesByTag: {
+    img: ['http', 'https', 'data'],
+  },
   disallowedTagsMode: 'discard',
 };
+
+function inlineCidImages(
+  html: string,
+  attachments: Array<{ contentId?: string | null; mimeType?: string | null; content: string | ArrayBuffer | Uint8Array }>
+): string {
+  const cidMap = new Map<string, string>();
+  for (const att of attachments) {
+    const cid = att.contentId?.replace(/^<|>$/g, '').trim();
+    const mime = (att.mimeType || '').toLowerCase().split(';')[0]?.trim() || '';
+    if (!cid || !SAFE_INLINE_IMAGE_MIMES.has(mime)) continue;
+    const buf = toBuffer(att.content);
+    if (buf.byteLength > MAX_INLINE_IMAGE_BYTES) continue;
+    cidMap.set(cid, `data:${mime};base64,${buf.toString('base64')}`);
+  }
+  if (cidMap.size === 0) return html;
+  return html.replace(/cid:([^"'\s>]+)/gi, (match, cidVal: string) => {
+    return cidMap.get(cidVal.trim()) ?? match;
+  });
+}
 
 function sanitizeFilename(name: string | null | undefined, index: number): string {
   const cleaned = (name ?? '').replace(/[\x00-\x1f/\\:*?"<>|]+/g, '_').trim();
@@ -59,7 +90,10 @@ export async function parseRawMimeEmail(
     const parsedDate = parsed.date ? new Date(parsed.date) : new Date();
     const receivedAt = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
 
-    const cleanHtml = parsed.html ? sanitizeHtml(parsed.html, SANITIZE_OPTIONS) : null;
+    const htmlWithInline = parsed.html
+      ? inlineCidImages(parsed.html, parsed.attachments ?? [])
+      : null;
+    const cleanHtml = htmlWithInline ? sanitizeHtml(htmlWithInline, SANITIZE_OPTIONS) : null;
 
     const parsedAttachments: ParsedAttachment[] = (parsed.attachments ?? []).map((att, idx) => ({
       originalFilename: sanitizeFilename(att.filename, idx),

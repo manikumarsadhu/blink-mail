@@ -137,6 +137,36 @@ describe('Email Receive Pipeline Integration', () => {
     expect(replayRes.status).toBe(409);
   });
 
+  it('resolves inline cid: images into safe data URIs', async () => {
+    const { parseRawMimeEmail } = await import('../modules/email/parser.js');
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const inlineMime = Buffer.from(
+      [
+        'From: Sender <sender@example.com>',
+        'To: mani@sadhugmail.com',
+        'Subject: Inline Photo',
+        'MIME-Version: 1.0',
+        'Content-Type: multipart/related; boundary="REL1"',
+        '',
+        '--REL1',
+        'Content-Type: text/html; charset="utf-8"',
+        '',
+        '<p>Photo: <img src="cid:photo123" alt="DSC_7039.JPG"></p>',
+        '--REL1',
+        'Content-Type: image/png; name="DSC_7039.JPG"',
+        'Content-ID: <photo123>',
+        'Content-Disposition: inline; filename="DSC_7039.JPG"',
+        'Content-Transfer-Encoding: base64',
+        '',
+        pngBytes.toString('base64'),
+        '--REL1--',
+        '',
+      ].join('\r\n')
+    );
+    const parsed = await parseRawMimeEmail(inlineMime, 'sender@example.com');
+    expect(parsed.htmlBody).toContain('data:image/png;base64,');
+  });
+
   it('rejects invalid HMAC, expired timestamp, and body hash mismatch', async () => {
     const rawBuf = Buffer.from('Subject: Test\r\n\r\nBody');
 
