@@ -16,12 +16,6 @@
       : 'sadhugmail.com'
   );
 
-  $effect(() => {
-    if (currentLocalPart) {
-      localPartInput = currentLocalPart;
-    }
-  });
-
   async function copyEmail() {
     const addr = $inboxStore.inbox?.emailAddress;
     if (!addr) return;
@@ -43,10 +37,6 @@
       onShowEmails();
     }
   }
-
-  let messageCountLabel = $derived(
-    `${$inboxStore.emails.length} ${$inboxStore.emails.length === 1 ? 'Message' : 'Messages'}`
-  );
 </script>
 
 <section class="relative rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-10">
@@ -125,11 +115,6 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
           Show Emails
-          {#if $inboxStore.emails.length > 0 && localPartInput.trim().toLowerCase() === currentLocalPart}
-            <span class="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-bold">
-              {$inboxStore.emails.length}
-            </span>
-          {/if}
         </button>
 
         <div class="relative">
@@ -161,9 +146,12 @@
               </button>
               <button
                 type="button"
-                onclick={() => {
+                onclick={async () => {
                   showMenu = false;
-                  void inboxStore.generateNewInbox();
+                  const ok = await inboxStore.generateNewInbox();
+                  if (ok && $inboxStore.inbox) {
+                    localPartInput = $inboxStore.inbox.emailAddress.split('@')[0] ?? '';
+                  }
                 }}
                 class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
               >
@@ -194,10 +182,6 @@
 
     {#if $inboxStore.inbox && localPartInput.trim().toLowerCase() === currentLocalPart}
       <div class="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
-        <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
-          <span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
-          {messageCountLabel}
-        </span>
         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
           <input
             type="checkbox"

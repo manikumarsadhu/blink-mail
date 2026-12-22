@@ -30,7 +30,7 @@ const initialState: InboxState = {
   loadingEmails: false,
   loadingDetail: false,
   error: null,
-  autoRefresh: true,
+  autoRefresh: false,
 };
 
 function loadSession(): StoredSession | null {
