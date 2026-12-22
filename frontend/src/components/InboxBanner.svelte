@@ -4,11 +4,12 @@
   let {
     onShowEmails,
     loading = false,
-  }: { onShowEmails: (customLocalPart?: string) => void; loading?: boolean } = $props();
+  }: { onShowEmails: (customLocalPart?: string, isPrivate?: boolean) => void; loading?: boolean } = $props();
 
   let copied = $state(false);
   let showMenu = $state(false);
   let localPartInput = $state('');
+  let isPrivate = $state(true);
 
   let currentLocalPart = $derived(
     $inboxStore.inbox?.emailAddress.split('@')[0] ?? ''
@@ -40,9 +41,9 @@
       localPartInput = clean;
     }
     if (clean && clean !== currentLocalPart) {
-      onShowEmails(clean);
+      onShowEmails(clean, isPrivate);
     } else {
-      onShowEmails();
+      onShowEmails(undefined, isPrivate);
     }
   }
   let isFetching = $derived(loading || $inboxStore.loadingInbox);
@@ -196,8 +197,20 @@
       </p>
     {/if}
 
-    {#if $inboxStore.inbox && localPartInput.trim().toLowerCase() === currentLocalPart}
-      <div class="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
+    <div class="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
+      <label
+        class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700 dark:text-slate-200"
+        title="When checked, only your browser session can read this inbox. Uncheck for a public inbox that accepts mail before opening."
+      >
+        <input
+          type="checkbox"
+          bind:checked={isPrivate}
+          class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
+        />
+        <span>🔒 Private Access Token</span>
+      </label>
+
+      {#if $inboxStore.inbox && localPartInput.trim().toLowerCase() === currentLocalPart}
         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
           <input
             type="checkbox"
@@ -207,7 +220,12 @@
           />
           <span>Auto-refresh (10s)</span>
         </label>
-      </div>
-    {/if}
+      {/if}
+    </div>
+    <p class="mt-1.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+      {isPrivate
+        ? 'Private mode: protected by a secret token so nobody else can read your emails.'
+        : 'Open mode: receives mail before opening, but anyone with the name can view it.'}
+    </p>
   </div>
 </section>

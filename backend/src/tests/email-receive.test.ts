@@ -189,7 +189,7 @@ describe('Email Receive Pipeline Integration', () => {
     expect(oldTs.status).toBe(401);
   });
 
-  it('rejects blocked senders with 403 and unknown inbox with 404', async () => {
+  it('rejects blocked senders with 403 and auto-creates public inbox for unknown address', async () => {
     const createRes = await app.request('/api/inboxes', { method: 'POST' });
     const created = (await createRes.json()) as { data: { emailAddress: string } };
 
@@ -211,11 +211,31 @@ describe('Email Receive Pipeline Integration', () => {
     });
     expect(blockedRes.status).toBe(403);
 
-    const missingRes = await app.request('/api/internal/email/receive', {
+    // Mail sent to a not-yet-opened address auto-creates a public inbox
+    const autoRes = await app.request('/api/internal/email/receive', {
       method: 'POST',
-      headers: buildSignedHeaders('ok@example.com', 'doesnotexist99@blinkmail.com', rawBuf),
+      headers: buildSignedHeaders('ok@example.com', 'lazyopen99@blinkmail.com', rawBuf),
       body: rawBuf,
     });
-    expect(missingRes.status).toBe(404);
+    expect(autoRes.status).toBe(201);
+
+    // User can then open that public inbox in the UI and read the email
+    const openPublicRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localPart: 'lazyopen99', isPrivate: false }),
+    });
+    expect(openPublicRes.status).toBe(200);
+    const openPublicJson = (await openPublicRes.json()) as {
+      data: { accessToken: string; isPrivate: boolean };
+    };
+    expect(openPublicJson.data.isPrivate).toBe(false);
+
+    const listRes = await app.request('/api/inboxes/me/emails', {
+      headers: { 'X-Inbox-Token': openPublicJson.data.accessToken },
+    });
+    expect(listRes.status).toBe(200);
+    const listJson = (await listRes.json()) as { data: { emails: unknown[] } };
+    expect(listJson.data.emails).toHaveLength(1);
   });
 });

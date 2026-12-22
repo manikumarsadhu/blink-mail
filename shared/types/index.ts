@@ -12,6 +12,7 @@ export interface InboxInfo {
   createdAt: string;
   expiresAt: string;
   status: InboxStatus;
+  isPrivate?: boolean;
 }
 
 export interface CreatedInbox extends InboxInfo {

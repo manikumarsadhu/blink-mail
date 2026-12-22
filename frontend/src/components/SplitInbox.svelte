@@ -93,7 +93,7 @@
           </div>
           <p class="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">No messages yet</p>
           <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Waiting for incoming emails...
+            Emails usually arrive in 2–8 seconds. Click Refresh or enable Auto-refresh.
           </p>
         </div>
       {:else}

@@ -21,6 +21,14 @@ export function generateAccessToken(): string {
   return crypto.randomBytes(32).toString('base64url');
 }
 
+export function generatePublicAccessToken(emailAddress: string): string {
+  const sig = crypto
+    .createHmac('sha256', env.TOKEN_PEPPER)
+    .update(`public:${emailAddress.toLowerCase().trim()}`)
+    .digest('base64url');
+  return `pub_${sig}`;
+}
+
 export function hashAccessToken(token: string): string {
   return crypto.createHmac('sha256', env.TOKEN_PEPPER).update(token).digest('hex');
 }

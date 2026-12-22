@@ -19,12 +19,14 @@
     return () => clearInterval(interval);
   });
 
-  async function handleShowEmails(customLocalPart?: string) {
+  async function handleShowEmails(customLocalPart?: string, isPrivate = true) {
     loadingShowEmails = true;
     try {
       if (customLocalPart) {
-        const ok = await inboxStore.generateNewInbox(customLocalPart);
+        const ok = await inboxStore.generateNewInbox(customLocalPart, isPrivate);
         if (!ok) return;
+      } else if (!$inboxStore.inbox) {
+        return;
       } else {
         await inboxStore.refreshEmails();
       }
@@ -51,12 +53,13 @@
     <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/80">
       <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path stroke-linecap="round" d="M7 11V7a5 5 0 0110 0v4" />
         </svg>
       </div>
-      <h3 class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">Zero Registration</h3>
+      <h3 class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">Private Token Security</h3>
       <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-        Instant disposable address with a high-entropy private token bound to your session.
+        Unlike public temp-mail sites, SadhuGmail locks private inboxes with a hashed access token — nobody can read your mail even if they guess the address.
       </p>
     </div>
 

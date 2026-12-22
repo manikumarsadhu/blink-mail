@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { env } from '../../config/env.js';
 import { db } from '../../database/index.js';
 import { attachments, blockedSenders, emails, inboxes } from '../../database/schema.js';
+import { generatePublicAccessToken, hashAccessToken } from '../../utils/crypto.js';
 import type { StorageProvider } from '../storage/index.js';
 import { parseRawMimeEmail } from './parser.js';
 
@@ -38,18 +39,30 @@ export async function ingestIncomingEmail(params: {
     return { status: 'rejected', httpStatus: 403, reason: 'Sender is blocked' };
   }
 
-  // Look up active, non-expired inbox
+  // Look up active inbox, or auto-create a public inbox so mail sent before opening isn't lost
   const inboxRows = await db
     .select()
     .from(inboxes)
     .where(eq(inboxes.emailAddress, recipient))
     .limit(1);
-  const inbox = inboxRows[0];
+  let inbox = inboxRows[0];
 
   if (!inbox) {
-    return { status: 'rejected', httpStatus: 404, reason: 'Recipient inbox not found' };
-  }
-  if (inbox.status !== 'active' || inbox.expiresAt.getTime() <= Date.now()) {
+    const createdAt = new Date();
+    const expiresAt = new Date(createdAt.getTime() + env.INBOX_LIFETIME_HOURS * 3600 * 1000);
+    const publicToken = generatePublicAccessToken(recipient);
+    const newInbox = {
+      id: crypto.randomUUID(),
+      emailAddress: recipient,
+      accessTokenHash: hashAccessToken(publicToken),
+      isPrivate: false,
+      createdAt,
+      expiresAt,
+      status: 'active' as const,
+    };
+    await db.insert(inboxes).values(newInbox);
+    inbox = newInbox;
+  } else if (inbox.status !== 'active' || inbox.expiresAt.getTime() <= Date.now()) {
     return { status: 'rejected', httpStatus: 410, reason: 'Recipient inbox has expired' };
   }
 

@@ -6,6 +6,7 @@ export const inboxes = sqliteTable(
     id: text('id').primaryKey(),
     emailAddress: text('email_address').notNull(),
     accessTokenHash: text('access_token_hash').notNull(),
+    isPrivate: integer('is_private', { mode: 'boolean' }).notNull().default(true),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
     status: text('status', { enum: ['active', 'expired', 'deleted'] })

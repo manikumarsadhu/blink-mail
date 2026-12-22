@@ -7,6 +7,7 @@ import { env } from '../../config/env.js';
 import { requireInboxAuth, type AuthenticatedInbox } from '../../middleware/auth.js';
 import {
   generateAccessToken,
+  generatePublicAccessToken,
   generateRandomLocalPart,
   hashAccessToken,
   isValidLocalPart,
@@ -50,9 +51,13 @@ export function createInboxRoutes(storage: StorageProvider) {
     const lifetimeHours = await getInboxLifetimeHours();
     const domain = env.EMAIL_DOMAIN.toLowerCase();
 
-    const body = (await c.req.json().catch(() => null)) as { localPart?: unknown } | null;
+    const body = (await c.req.json().catch(() => null)) as {
+      localPart?: unknown;
+      isPrivate?: unknown;
+    } | null;
     const requestedLocalPart =
       typeof body?.localPart === 'string' ? body.localPart.trim().toLowerCase() : '';
+    const isPrivate = body?.isPrivate !== false;
 
     let emailAddress = '';
 
@@ -81,7 +86,31 @@ export function createInboxRoutes(storage: StorageProvider) {
       const existingRow = existing[0];
       if (existingRow) {
         if (existingRow.status === 'active' && existingRow.expiresAt.getTime() > Date.now()) {
-          return c.json({ success: false, error: 'This email address is already in use.' }, 409);
+          if (existingRow.isPrivate) {
+            return c.json(
+              {
+                success: false,
+                error: 'This address is protected by a Private Access Token.',
+              },
+              409
+            );
+          }
+          // Public inbox already exists (e.g. auto-created by incoming mail): return its public session token
+          return c.json(
+            {
+              success: true,
+              data: {
+                emailAddress: existingRow.emailAddress,
+                accessToken: generatePublicAccessToken(existingRow.emailAddress),
+                createdAt: existingRow.createdAt.toISOString(),
+                expiresAt: existingRow.expiresAt.toISOString(),
+                status: existingRow.status,
+                isPrivate: false,
+              },
+              message: 'Public inbox opened',
+            },
+            200
+          );
         }
         // Purge expired/deleted row and its files so the custom name can be reused
         const oldEmails = await db
@@ -130,13 +159,14 @@ export function createInboxRoutes(storage: StorageProvider) {
 
     const now = new Date();
     const expiresAt = new Date(now.getTime() + lifetimeHours * 3600 * 1000);
-    const accessToken = generateAccessToken();
+    const accessToken = isPrivate ? generateAccessToken() : generatePublicAccessToken(emailAddress);
     const accessTokenHash = hashAccessToken(accessToken);
 
     await db.insert(inboxes).values({
       id: crypto.randomUUID(),
       emailAddress,
       accessTokenHash,
+      isPrivate,
       createdAt: now,
       expiresAt,
       status: 'active',
@@ -151,6 +181,7 @@ export function createInboxRoutes(storage: StorageProvider) {
           createdAt: now.toISOString(),
           expiresAt: expiresAt.toISOString(),
           status: 'active',
+          isPrivate,
         },
         message: 'Inbox created successfully',
       },

@@ -17,6 +17,10 @@
       a: 'HTML emails are sanitized to strip scripts, iframes, and event handlers, rendered inside a sandboxed frame, and remote tracking images are blocked unless you explicitly load them.',
     },
     {
+      q: 'How fast do emails arrive?',
+      a: 'Most emails arrive within 2–8 seconds. Click Refresh (or enable Auto-refresh) to check for newly arrived messages.',
+    },
+    {
       q: 'Can I send emails from SadhuGmail?',
       a: 'No. SadhuGmail is strictly receive-only to prevent spam and abuse.',
     },

@@ -107,15 +107,16 @@ function createInboxStore() {
     }
   }
 
-  async function generateNewInbox(localPart?: string): Promise<boolean> {
+  async function generateNewInbox(localPart?: string, isPrivate = true): Promise<boolean> {
     update((s) => ({ ...s, loadingInbox: true, error: null }));
     try {
-      const created = await blinkApi.createInbox(localPart);
+      const created = await blinkApi.createInbox(localPart, isPrivate);
       const inbox: InboxInfo = {
         emailAddress: created.emailAddress,
         createdAt: created.createdAt,
         expiresAt: created.expiresAt,
         status: created.status,
+        ...(created.isPrivate !== undefined ? { isPrivate: created.isPrivate } : {}),
       };
       saveSession({ accessToken: created.accessToken, inbox });
       update((s) => ({

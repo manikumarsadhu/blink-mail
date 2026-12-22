@@ -1,0 +1,1 @@
+ALTER TABLE `inboxes` ADD `is_private` integer DEFAULT true NOT NULL;
