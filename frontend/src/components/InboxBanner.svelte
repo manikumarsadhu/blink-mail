@@ -30,7 +30,12 @@
 
   function submitOrShow(e?: Event) {
     e?.preventDefault();
-    const clean = localPartInput.trim().toLowerCase();
+    let clean = localPartInput.trim().toLowerCase();
+    const suffix = `@${(domainSuffix ?? 'sadhugmail.com').toLowerCase()}`;
+    if (clean.endsWith(suffix)) {
+      clean = clean.slice(0, -suffix.length);
+      localPartInput = clean;
+    }
     if (clean && clean !== currentLocalPart) {
       onShowEmails(clean);
     } else {
