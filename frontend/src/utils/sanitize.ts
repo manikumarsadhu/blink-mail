@@ -33,11 +33,11 @@ export function sanitizeEmailHtml(
 
     if (node.tagName === 'IMG') {
       const src = (node.getAttribute('src') ?? '').trim();
-      const isRemote = /^https?:/i.test(src) || src.startsWith('//');
-      if (isRemote && !allowRemoteImages) {
+      const isImageSrc = /^https?:/i.test(src) || src.startsWith('//') || /^data:/i.test(src);
+      if (isImageSrc && !allowRemoteImages) {
         blockedRemoteImages += 1;
         node.removeAttribute('src');
-        node.setAttribute('alt', node.getAttribute('alt') || '[Remote image blocked]');
+        node.setAttribute('alt', node.getAttribute('alt') || '[Image hidden]');
         node.setAttribute(
           'style',
           'display:inline-block;padding:4px 8px;border:1px dashed #cbd5e1;color:#64748b;font-size:12px;border-radius:4px;'

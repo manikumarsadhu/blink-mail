@@ -223,7 +223,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
             <span class="inline-flex items-center gap-1.5">
               <span class="material-symbols-rounded text-[16px]" aria-hidden="true">shield</span>
-              {sanitized.blockedRemoteImages} remote image(s) blocked to protect your privacy.
+              {sanitized.blockedRemoteImages} image(s) hidden to load faster &amp; protect privacy.
             </span>
             <button
               type="button"

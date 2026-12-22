@@ -8,7 +8,7 @@ const ROUTE_SEO: Record<RoutePath, { title: string; description: string }> = {
   '/': {
     title: 'SadhuGmail - Free Temporary Email | Email. Instantly. Privately.',
     description:
-      'SadhuGmail — Email. Instantly. Privately. Create instant, free disposable temporary email addresses on sadhugmail.com without registration.',
+      'SadhuGmail - Email. Instantly. Privately. Create instant, free disposable temporary email addresses on sadhugmail.com without registration.',
   },
   '/privacy': {
     title: 'Privacy Policy - SadhuGmail',

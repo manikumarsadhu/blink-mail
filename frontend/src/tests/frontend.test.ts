@@ -34,6 +34,10 @@ describe('sanitizeEmailHtml', () => {
     const allowed = sanitizeEmailHtml(htmlWithImg, true);
     expect(allowed.blockedRemoteImages).toBe(0);
     expect(allowed.html).toContain('https://tracker.test/pixel.png');
+
+    const inlineImg = '<p>Photo <img src="data:image/png;base64,AAAA" alt="photo" /></p>';
+    expect(sanitizeEmailHtml(inlineImg, false).blockedRemoteImages).toBe(1);
+    expect(sanitizeEmailHtml(inlineImg, true).html).toContain('data:image/png;base64,AAAA');
   });
 });
 

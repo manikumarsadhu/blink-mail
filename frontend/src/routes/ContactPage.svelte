@@ -44,7 +44,7 @@
       Feedback, Bug Reports &amp; Contact
     </h1>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-      Help improve SadhuGmail — share feature suggestions, report issues, or report abuse without creating an account.
+      Help improve SadhuGmail - share feature suggestions, report issues, or report abuse without creating an account.
     </p>
   </div>
 

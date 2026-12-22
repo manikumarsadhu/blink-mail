@@ -3,7 +3,7 @@
 <article class="space-y-6 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-8">
   <div>
     <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Privacy Policy</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">SadhuGmail — Email. Instantly. Privately.</p>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">SadhuGmail - Email. Instantly. Privately.</p>
   </div>
 
   <section class="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">

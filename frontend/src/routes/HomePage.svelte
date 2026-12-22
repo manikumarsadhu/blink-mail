@@ -56,7 +56,7 @@
       </div>
       <h3 class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">Private Token Security</h3>
       <p class="mt-1 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-        Unlike public temp-mail sites, SadhuGmail lets you lock any inbox with a hashed access token — nobody can read your mail even if they guess the address.
+        Unlike public temp-mail sites, SadhuGmail lets you lock any inbox with a hashed access token - nobody can read your mail even if they guess the address.
       </p>
     </div>
 
