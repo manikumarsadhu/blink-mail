@@ -77,7 +77,14 @@
         </button>
       </div>
 
-      {#if $inboxStore.emails.length === 0}
+      {#if $inboxStore.loadingEmails && $inboxStore.emails.length === 0}
+        <div class="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center">
+          <svg class="h-7 w-7 animate-spin text-indigo-600 dark:text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" d="M12 3a9 9 0 109 9" />
+          </svg>
+          <p class="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300">Fetching emails...</p>
+        </div>
+      {:else if $inboxStore.emails.length === 0}
         <div class="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center">
           <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
             <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
