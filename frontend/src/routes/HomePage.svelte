@@ -5,6 +5,7 @@
   import { inboxStore } from '../stores/inbox.js';
 
   let showEmailsPane = $state(false);
+  let loadingShowEmails = $state(false);
 
   onMount(() => {
     inboxStore.hydrateFromSession();
@@ -19,23 +20,28 @@
   });
 
   async function handleShowEmails(customLocalPart?: string) {
-    if (customLocalPart) {
-      const ok = await inboxStore.generateNewInbox(customLocalPart);
-      if (!ok) return;
-    } else {
-      await inboxStore.refreshEmails();
+    loadingShowEmails = true;
+    try {
+      if (customLocalPart) {
+        const ok = await inboxStore.generateNewInbox(customLocalPart);
+        if (!ok) return;
+      } else {
+        await inboxStore.refreshEmails();
+      }
+      showEmailsPane = true;
+      const first = $inboxStore.emails[0];
+      if (first && !$inboxStore.selectedEmail) {
+        await inboxStore.openEmail(first.id);
+      }
+      document.getElementById('blinkmail-split-inbox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } finally {
+      loadingShowEmails = false;
     }
-    showEmailsPane = true;
-    const first = $inboxStore.emails[0];
-    if (first && !$inboxStore.selectedEmail) {
-      await inboxStore.openEmail(first.id);
-    }
-    document.getElementById('blinkmail-split-inbox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 </script>
 
 <div class="space-y-6">
-  <InboxBanner onShowEmails={handleShowEmails} />
+  <InboxBanner onShowEmails={handleShowEmails} loading={loadingShowEmails} />
 
   {#if showEmailsPane}
     <SplitInbox />

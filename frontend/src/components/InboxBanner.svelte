@@ -1,7 +1,10 @@
 <script lang="ts">
   import { inboxStore } from '../stores/inbox.js';
 
-  let { onShowEmails }: { onShowEmails: (customLocalPart?: string) => void } = $props();
+  let {
+    onShowEmails,
+    loading = false,
+  }: { onShowEmails: (customLocalPart?: string) => void; loading?: boolean } = $props();
 
   let copied = $state(false);
   let showMenu = $state(false);
@@ -42,7 +45,7 @@
       onShowEmails();
     }
   }
-  let isFetching = $derived($inboxStore.loadingInbox || $inboxStore.loadingEmails);
+  let isFetching = $derived(loading || $inboxStore.loadingInbox);
 </script>
 
 <section class="relative rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-10">

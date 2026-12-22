@@ -25,7 +25,7 @@ const SAFE_INLINE_IMAGE_MIMES = new Set([
   'image/gif',
   'image/webp',
 ]);
-const MAX_INLINE_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_INLINE_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
