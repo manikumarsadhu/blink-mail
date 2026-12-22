@@ -1,9 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import InboxBanner from '../components/InboxBanner.svelte';
-  import InboxList from '../components/InboxList.svelte';
-  import EmailDetail from '../components/EmailDetail.svelte';
+  import SplitInbox from '../components/SplitInbox.svelte';
   import { inboxStore } from '../stores/inbox.js';
+
+  let showEmailsPane = $state(false);
 
   onMount(() => {
     void inboxStore.init();
@@ -16,19 +17,23 @@
 
     return () => clearInterval(interval);
   });
+
+  async function handleShowEmails() {
+    showEmailsPane = true;
+    await inboxStore.refreshEmails();
+    const first = $inboxStore.emails[0];
+    if (first && !$inboxStore.selectedEmail) {
+      await inboxStore.openEmail(first.id);
+    }
+    document.getElementById('blinkmail-split-inbox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 </script>
 
 <div class="space-y-6">
-  <InboxBanner />
+  <InboxBanner onShowEmails={handleShowEmails} />
 
-  {#if $inboxStore.loadingDetail}
-    <div class="rounded-3xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-      Loading message...
-    </div>
-  {:else if $inboxStore.selectedEmail}
-    <EmailDetail email={$inboxStore.selectedEmail} />
-  {:else}
-    <InboxList />
+  {#if showEmailsPane}
+    <SplitInbox />
   {/if}
 
   <section class="grid gap-4 sm:grid-cols-3">
