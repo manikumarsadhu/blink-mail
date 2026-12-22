@@ -3,13 +3,27 @@
   import { inboxStore } from '../stores/inbox.js';
   import { formatCountdown } from '../utils/format.js';
 
-  let { onShowEmails }: { onShowEmails: () => void } = $props();
+  let { onShowEmails }: { onShowEmails: (customLocalPart?: string) => void } = $props();
 
   let copied = $state(false);
   let nowMs = $state(Date.now());
   let showMenu = $state(false);
-  let showCustom = $state(false);
-  let customName = $state('');
+  let localPartInput = $state('');
+
+  let currentLocalPart = $derived(
+    $inboxStore.inbox?.emailAddress.split('@')[0] ?? ''
+  );
+  let domainSuffix = $derived(
+    $inboxStore.inbox?.emailAddress.includes('@')
+      ? $inboxStore.inbox.emailAddress.split('@')[1]
+      : 'sadhugmail.com'
+  );
+
+  $effect(() => {
+    if (currentLocalPart) {
+      localPartInput = currentLocalPart;
+    }
+  });
 
   onMount(() => {
     const timer = setInterval(() => {
@@ -30,22 +44,15 @@
     }
   }
 
-  async function handleCustomSubmit(e: Event) {
-    e.preventDefault();
-    const clean = customName.trim().toLowerCase();
-    if (!clean) return;
-    const ok = await inboxStore.generateNewInbox(clean);
-    if (ok) {
-      customName = '';
-      showCustom = false;
+  function submitOrShow(e?: Event) {
+    e?.preventDefault();
+    const clean = localPartInput.trim().toLowerCase();
+    if (clean && clean !== currentLocalPart) {
+      onShowEmails(clean);
+    } else {
+      onShowEmails();
     }
   }
-
-  let domainSuffix = $derived(
-    $inboxStore.inbox?.emailAddress.includes('@')
-      ? $inboxStore.inbox.emailAddress.split('@')[1]
-      : 'blinkmail.com'
-  );
 
   let countdown = $derived(
     $inboxStore.inbox ? formatCountdown($inboxStore.inbox.expiresAt, nowMs) : '24:00:00'
@@ -74,29 +81,35 @@
   </div>
 
   <div class="mt-7 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-slate-950/70 sm:p-5">
-    <p class="text-center text-[11px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-      Your disposable email address
-    </p>
+    <form onsubmit={submitOrShow} class="flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center">
+      <!-- Editable custom local-part input + domain suffix + copy icon -->
+      <div class="flex min-w-0 flex-1 items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-xs focus-within:border-indigo-500 dark:border-slate-700/80 dark:bg-slate-900">
+        {#if $inboxStore.loadingInbox && !localPartInput}
+          <span class="flex-1 py-1 font-mono text-sm animate-pulse text-slate-400 dark:text-slate-500">
+            Generating secure address...
+          </span>
+        {:else}
+          <input
+            type="text"
+            bind:value={localPartInput}
+            placeholder="custom-name"
+            minlength="3"
+            maxlength="64"
+            aria-label="Custom email address name"
+            class="min-w-0 flex-1 bg-transparent py-1 font-mono text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 sm:text-base"
+          />
+          <span class="shrink-0 font-mono text-sm font-medium text-slate-500 dark:text-slate-400 sm:text-base select-none">
+            @{domainSuffix}
+          </span>
+        {/if}
 
-    <div class="mt-3 flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center">
-      <!-- Address pill with subtle inline copy icon -->
-      <div class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs dark:border-slate-700/80 dark:bg-slate-900">
-        <div class="min-w-0 flex-1 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100 sm:text-base select-all truncate text-center sm:text-left">
-          {#if $inboxStore.loadingInbox}
-            <span class="animate-pulse text-slate-400 dark:text-slate-500">Generating secure address...</span>
-          {:else if $inboxStore.inbox}
-            {$inboxStore.inbox.emailAddress}
-          {:else}
-            <span class="text-red-600 dark:text-red-400">Unavailable</span>
-          {/if}
-        </div>
         <button
           type="button"
           onclick={copyEmail}
           disabled={!$inboxStore.inbox || $inboxStore.loadingInbox}
           title="Copy email address"
           aria-label="Copy email address"
-          class="shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 {copied
+          class="ml-2 shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 {copied
             ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
             : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'}"
         >
@@ -116,16 +129,15 @@
 
       <div class="flex items-center justify-center gap-2">
         <button
-          type="button"
-          onclick={onShowEmails}
-          disabled={!$inboxStore.inbox || $inboxStore.loadingInbox}
+          type="submit"
+          disabled={$inboxStore.loadingInbox}
           class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer"
         >
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
           Show Emails
-          {#if $inboxStore.emails.length > 0}
+          {#if $inboxStore.emails.length > 0 && localPartInput.trim().toLowerCase() === currentLocalPart}
             <span class="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-bold">
               {$inboxStore.emails.length}
             </span>
@@ -169,16 +181,6 @@
               >
                 New Random Address
               </button>
-              <button
-                type="button"
-                onclick={() => {
-                  showMenu = false;
-                  showCustom = !showCustom;
-                }}
-                class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
-              >
-                Custom Address
-              </button>
               <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
               <button
                 type="button"
@@ -194,7 +196,13 @@
           {/if}
         </div>
       </div>
-    </div>
+    </form>
+
+    {#if $inboxStore.error}
+      <p class="mt-3 text-center text-xs font-medium text-red-600 dark:text-red-400">
+        {$inboxStore.error}
+      </p>
+    {/if}
 
     <div class="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
       <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
@@ -214,35 +222,5 @@
         <span>Auto-refresh (10s)</span>
       </label>
     </div>
-
-    {#if showCustom}
-      <form
-        onsubmit={handleCustomSubmit}
-        class="mt-4 flex flex-col items-stretch justify-center gap-2 border-t border-slate-200/80 pt-4 dark:border-slate-800 sm:flex-row sm:items-center"
-      >
-        <div class="flex flex-1 items-center overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-indigo-500 dark:border-slate-700 dark:bg-slate-900">
-          <input
-            type="text"
-            bind:value={customName}
-            placeholder="e.g. mani, tarun, abhi"
-            minlength="3"
-            maxlength="64"
-            required
-            aria-label="Custom email local part"
-            class="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500"
-          />
-          <span class="border-l border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
-            @{domainSuffix}
-          </span>
-        </div>
-        <button
-          type="submit"
-          disabled={$inboxStore.loadingInbox || !customName.trim()}
-          class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer"
-        >
-          Create Custom
-        </button>
-      </form>
-    {/if}
   </div>
 </section>

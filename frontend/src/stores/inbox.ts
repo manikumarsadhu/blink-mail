@@ -88,7 +88,7 @@ function createInboxStore() {
           update((s) => ({
             ...s,
             loadingEmails: false,
-            error: err instanceof Error ? err.message : 'Unable to reach BlinkMail API.',
+            error: err instanceof Error ? err.message : 'Unable to reach SadhuGmail API.',
           }));
           return;
         }

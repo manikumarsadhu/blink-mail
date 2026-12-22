@@ -18,9 +18,14 @@
     return () => clearInterval(interval);
   });
 
-  async function handleShowEmails() {
+  async function handleShowEmails(customLocalPart?: string) {
+    if (customLocalPart) {
+      const ok = await inboxStore.generateNewInbox(customLocalPart);
+      if (!ok) return;
+    } else {
+      await inboxStore.refreshEmails();
+    }
     showEmailsPane = true;
-    await inboxStore.refreshEmails();
     const first = $inboxStore.emails[0];
     if (first && !$inboxStore.selectedEmail) {
       await inboxStore.openEmail(first.id);

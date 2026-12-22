@@ -1,8 +1,8 @@
 <script lang="ts">
   const faqs = [
     {
-      q: 'What is BlinkMail?',
-      a: 'BlinkMail is a fast, privacy-focused temporary email service that gives you a disposable address immediately without registration.',
+      q: 'What is SadhuGmail?',
+      a: 'SadhuGmail is a fast, privacy-focused temporary email service that gives you a disposable address immediately without registration.',
     },
     {
       q: 'How long does a temporary inbox last?',
@@ -17,8 +17,8 @@
       a: 'HTML emails are sanitized to strip scripts, iframes, and event handlers, rendered inside a sandboxed frame, and remote tracking images are blocked unless you explicitly load them.',
     },
     {
-      q: 'Can I send emails from BlinkMail?',
-      a: 'No. BlinkMail is strictly receive-only to prevent spam and abuse.',
+      q: 'Can I send emails from SadhuGmail?',
+      a: 'No. SadhuGmail is strictly receive-only to prevent spam and abuse.',
     },
   ];
 </script>
@@ -26,7 +26,7 @@
 <article class="space-y-6 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-8">
   <div>
     <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Frequently Asked Questions</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Common questions about BlinkMail temporary inboxes.</p>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Common questions about SadhuGmail temporary inboxes.</p>
   </div>
 
   <dl class="divide-y divide-slate-100 dark:divide-slate-800">

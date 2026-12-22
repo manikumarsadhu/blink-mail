@@ -3,13 +3,13 @@
 <article class="space-y-6 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-8">
   <div>
     <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Privacy Policy</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">BlinkMail — Email. Instantly. Privately.</p>
+    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">SadhuGmail — Email. Instantly. Privately.</p>
   </div>
 
   <section class="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
     <h2 class="text-base font-semibold text-slate-900 dark:text-white">How Temporary Email Works</h2>
     <p>
-      When you open BlinkMail, the server generates a cryptographically random email address and a
+      When you open SadhuGmail, the server generates a cryptographically random email address and a
       separate high-entropy access token for your browser session. Only the secure hash of that
       token is stored on the server, ensuring that no one can read your inbox by guessing the
       public email address alone.
@@ -38,7 +38,7 @@
   <section class="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
     <h2 class="text-base font-semibold text-slate-900 dark:text-white">What Not to Use Temporary Email For</h2>
     <p>
-      Do not use BlinkMail for banking, healthcare, government accounts, password recovery for
+      Do not use SadhuGmail for banking, healthcare, government accounts, password recovery for
       critical services, or any communication you need to keep permanently. Temporary inboxes are
       ephemeral and cannot be recovered once expired or deleted.
     </p>

@@ -15,7 +15,7 @@
   <div>
     <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Contact &amp; Abuse Reporting</h1>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-      Reach the BlinkMail operators without creating an account.
+      Reach the SadhuGmail operators without creating an account.
     </p>
   </div>
 

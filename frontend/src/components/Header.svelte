@@ -37,7 +37,7 @@
         </svg>
       </span>
       <div class="leading-tight">
-        <span class="text-base sm:text-lg font-bold tracking-tight">BlinkMail</span>
+        <span class="text-base sm:text-lg font-bold tracking-tight">SadhuGmail</span>
         <span class="hidden md:inline-block ml-2 text-xs font-medium text-slate-500 dark:text-slate-400">
           Email. Instantly. Privately.
         </span>
