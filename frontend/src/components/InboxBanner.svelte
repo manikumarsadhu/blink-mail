@@ -9,7 +9,7 @@
   let copied = $state(false);
   let showMenu = $state(false);
   let localPartInput = $state('');
-  let isPrivate = $state(true);
+  let isPrivate = $state(false);
 
   let currentLocalPart = $derived(
     $inboxStore.inbox?.emailAddress.split('@')[0] ?? ''
@@ -62,7 +62,7 @@
     <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
       Get Your Temporary Email Instantly.
     </h1>
-    <p class="mt-2.5 text-sm text-slate-600 dark:text-slate-400 sm:text-base">
+    <p class="mt-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 sm:text-base">
       Shield your real inbox from spam, trackers, and leaks. Auto-expires in 24 hours.
     </p>
   </div>
@@ -102,15 +102,10 @@
             : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'}"
         >
           {#if copied}
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
+            <span class="material-symbols-rounded text-[16px]" aria-hidden="true">check</span>
             <span>Copied</span>
           {:else}
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="9" y="9" width="13" height="13" rx="2" />
-              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-            </svg>
+            <span class="material-symbols-rounded text-[17px]" aria-hidden="true">content_copy</span>
           {/if}
         </button>
       </div>
@@ -127,9 +122,7 @@
             </svg>
             Loading...
           {:else}
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
+            <span class="material-symbols-rounded text-[18px]" aria-hidden="true">mail</span>
             Show Emails
           {/if}
         </button>
@@ -197,9 +190,9 @@
       </p>
     {/if}
 
-    <div class="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
+    <div class="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-slate-700 dark:text-slate-300">
       <label
-        class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-slate-700 dark:text-slate-200"
+        class="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-800 dark:text-slate-100"
         title="When checked, only your browser session can read this inbox. Uncheck for a public inbox that accepts mail before opening."
       >
         <input
@@ -207,7 +200,10 @@
           bind:checked={isPrivate}
           class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
         />
-        <span>🔒 Private Access Token</span>
+        <span class="material-symbols-rounded text-[16px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
+          {isPrivate ? 'lock' : 'lock_open'}
+        </span>
+        <span>Private Access Token</span>
       </label>
 
       {#if $inboxStore.inbox && localPartInput.trim().toLowerCase() === currentLocalPart}
@@ -222,10 +218,10 @@
         </label>
       {/if}
     </div>
-    <p class="mt-1.5 text-center text-[11px] text-slate-500 dark:text-slate-400">
+    <p class="mt-1.5 text-center text-xs text-slate-600 dark:text-slate-400">
       {isPrivate
         ? 'Private mode: protected by a secret token so nobody else can read your emails.'
-        : 'Open mode: receives mail before opening, but anyone with the name can view it.'}
+        : 'Open mode (default): receives mail before opening, anyone with the name can view it.'}
     </p>
   </div>
 </section>

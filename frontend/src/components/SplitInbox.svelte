@@ -87,12 +87,10 @@
       {:else if $inboxStore.emails.length === 0}
         <div class="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center">
           <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
-            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
+            <span class="material-symbols-rounded text-[24px]" aria-hidden="true">mark_email_unread</span>
           </div>
-          <p class="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">No messages yet</p>
-          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p class="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">No messages yet</p>
+          <p class="mt-1 text-xs text-slate-600 dark:text-slate-400">
             Emails usually arrive in 2–8 seconds. Click Refresh or enable Auto-refresh.
           </p>
         </div>
@@ -140,8 +138,9 @@
                     {email.subject || '(No Subject)'}
                   </p>
                   {#if email.hasAttachments}
-                    <span class="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">
-                      📎 {email.attachmentCount}
+                    <span class="shrink-0 inline-flex items-center gap-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                      <span class="material-symbols-rounded text-[14px]" aria-hidden="true">attach_file</span>
+                      {email.attachmentCount}
                     </span>
                   {/if}
                 </div>
@@ -222,8 +221,9 @@
 
         {#if viewMode === 'html' && sanitized && sanitized.blockedRemoteImages > 0 && !allowRemoteImages}
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-            <span>
-              🛡 {sanitized.blockedRemoteImages} remote image(s) blocked to protect your privacy.
+            <span class="inline-flex items-center gap-1.5">
+              <span class="material-symbols-rounded text-[16px]" aria-hidden="true">shield</span>
+              {sanitized.blockedRemoteImages} remote image(s) blocked to protect your privacy.
             </span>
             <button
               type="button"
@@ -268,7 +268,8 @@
                     onclick={() => handleDownload(att.id, att.originalFilename)}
                     class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
-                    <span>📎 {att.originalFilename}</span>
+                    <span class="material-symbols-rounded text-[16px]" aria-hidden="true">attach_file</span>
+                    <span>{att.originalFilename}</span>
                     <span class="text-slate-400 dark:text-slate-500">({formatBytes(att.fileSize)})</span>
                   </button>
                 </li>
