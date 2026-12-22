@@ -81,3 +81,15 @@ export const adminSettings = sqliteTable(
   },
   (table) => [uniqueIndex('admin_settings_key_uidx').on(table.settingKey)]
 );
+
+export const contactMessages = sqliteTable(
+  'contact_messages',
+  {
+    id: text('id').primaryKey(),
+    topic: text('topic', { enum: ['suggestion', 'bug', 'abuse', 'general'] }).notNull(),
+    message: text('message').notNull(),
+    replyEmail: text('reply_email'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('contact_messages_created_at_idx').on(table.createdAt)]
+);

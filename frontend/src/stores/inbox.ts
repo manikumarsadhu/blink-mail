@@ -94,7 +94,6 @@ function createInboxStore() {
         }
       }
     }
-    await generateNewInbox();
   }
 
   async function generateNewInbox(localPart?: string): Promise<boolean> {

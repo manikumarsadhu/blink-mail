@@ -231,6 +231,29 @@ describe('BlinkMail Backend API', () => {
     expect(invalidRes.status).toBe(400);
   });
 
+  it('accepts feedback via POST /api/contact and lists it in admin', async () => {
+    const postRes = await app.request('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: 'suggestion',
+        message: 'Add dark mode toggle in header',
+        replyEmail: 'user@example.com',
+      }),
+    });
+    expect(postRes.status).toBe(201);
+
+    const adminRes = await app.request('/api/admin/contacts', {
+      headers: { Authorization: `Bearer ${process.env.ADMIN_TOKEN}` },
+    });
+    expect(adminRes.status).toBe(200);
+    const json = (await adminRes.json()) as {
+      data: { messages: Array<{ topic: string; message: string }> };
+    };
+    expect(json.data.messages[0]?.topic).toBe('suggestion');
+    expect(json.data.messages[0]?.message).toContain('dark mode');
+  });
+
   it('enforces rate limiting when enabled', async () => {
     const limitedApp = createApp({ storage, disableRateLimit: false });
     let lastStatus = 200;

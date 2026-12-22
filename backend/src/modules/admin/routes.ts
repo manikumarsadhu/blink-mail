@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { count, desc, eq, gte, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../database/index.js';
-import { adminSettings, attachments, blockedSenders, emails, inboxes } from '../../database/schema.js';
+import { adminSettings, attachments, blockedSenders, contactMessages, emails, inboxes } from '../../database/schema.js';
 import { requireAdminAuth } from '../../middleware/auth.js';
 import { env } from '../../config/env.js';
 import { getFilesystemStats, type StorageProvider } from '../storage/index.js';
@@ -207,6 +207,28 @@ export function createAdminRoutes(storage: StorageProvider) {
     const senderEmail = decodeURIComponent(c.req.param('senderEmail')).toLowerCase();
     await db.delete(blockedSenders).where(eq(blockedSenders.senderEmail, senderEmail));
     return c.json({ success: true, data: { deleted: true } });
+  });
+
+  router.get('/contacts', async (c) => {
+    const limit = Math.min(100, Math.max(1, Number(c.req.query('limit') || 50) || 50));
+    const rows = await db
+      .select()
+      .from(contactMessages)
+      .orderBy(desc(contactMessages.createdAt))
+      .limit(limit);
+
+    return c.json({
+      success: true,
+      data: {
+        messages: rows.map((r) => ({
+          id: r.id,
+          topic: r.topic,
+          message: r.message,
+          replyEmail: r.replyEmail,
+          createdAt: r.createdAt.toISOString(),
+        })),
+      },
+    });
   });
 
   return router;

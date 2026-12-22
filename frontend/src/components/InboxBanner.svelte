@@ -1,12 +1,9 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { inboxStore } from '../stores/inbox.js';
-  import { formatCountdown } from '../utils/format.js';
 
   let { onShowEmails }: { onShowEmails: (customLocalPart?: string) => void } = $props();
 
   let copied = $state(false);
-  let nowMs = $state(Date.now());
   let showMenu = $state(false);
   let localPartInput = $state('');
 
@@ -23,13 +20,6 @@
     if (currentLocalPart) {
       localPartInput = currentLocalPart;
     }
-  });
-
-  onMount(() => {
-    const timer = setInterval(() => {
-      nowMs = Date.now();
-    }, 1000);
-    return () => clearInterval(timer);
   });
 
   async function copyEmail() {
@@ -54,9 +44,6 @@
     }
   }
 
-  let countdown = $derived(
-    $inboxStore.inbox ? formatCountdown($inboxStore.inbox.expiresAt, nowMs) : '24:00:00'
-  );
   let messageCountLabel = $derived(
     `${$inboxStore.emails.length} ${$inboxStore.emails.length === 1 ? 'Message' : 'Messages'}`
   );
@@ -92,9 +79,10 @@
           <input
             type="text"
             bind:value={localPartInput}
-            placeholder="custom-name"
+            placeholder="Enter email name (e.g. mani)"
             minlength="3"
             maxlength="64"
+            required
             aria-label="Custom email address name"
             class="min-w-0 flex-1 bg-transparent py-1 font-mono text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 sm:text-base"
           />
@@ -204,23 +192,22 @@
       </p>
     {/if}
 
-    <div class="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
-      <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
-        <span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
-        {messageCountLabel}
-      </span>
-      <span>
-        Expires in <strong class="font-mono text-slate-900 dark:text-white">{countdown}</strong>
-      </span>
-      <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={$inboxStore.autoRefresh}
-          onchange={() => inboxStore.toggleAutoRefresh()}
-          class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
-        />
-        <span>Auto-refresh (10s)</span>
-      </label>
-    </div>
+    {#if $inboxStore.inbox && localPartInput.trim().toLowerCase() === currentLocalPart}
+      <div class="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-600 dark:text-slate-400">
+        <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+          <span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
+          {messageCountLabel}
+        </span>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={$inboxStore.autoRefresh}
+            onchange={() => inboxStore.toggleAutoRefresh()}
+            class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
+          />
+          <span>Auto-refresh (10s)</span>
+        </label>
+      </div>
+    {/if}
   </div>
 </section>

@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import { createAdminRoutes } from './modules/admin/routes.js';
 import { createAttachmentRoutes } from './modules/attachments/routes.js';
+import { createContactRoutes } from './modules/contact/routes.js';
 import { createInternalEmailRoutes } from './modules/email/internalRoutes.js';
 import { createEmailRoutes } from './modules/email/routes.js';
 import { createInboxRoutes } from './modules/inbox/routes.js';
@@ -42,6 +43,7 @@ export function createApp(options?: {
   if (!options?.disableRateLimit) {
     app.use('/api/inboxes', createRateLimiter({ windowMs: 60_000, max: 30 }));
     app.use('/api/inboxes/*', createRateLimiter({ windowMs: 60_000, max: 120 }));
+    app.use('/api/contact', createRateLimiter({ windowMs: 60_000, max: 10 }));
   }
 
   app.onError((err, c) => {
@@ -64,6 +66,7 @@ export function createApp(options?: {
   app.route('/api/inboxes', createInboxRoutes(storage));
   app.route('/api/inboxes/me/emails', createEmailRoutes(storage));
   app.route('/api/inboxes/me/attachments', createAttachmentRoutes(storage));
+  app.route('/api/contact', createContactRoutes());
   app.route('/api/internal/email', createInternalEmailRoutes(storage, options));
   app.route('/api/admin', createAdminRoutes(storage));
 

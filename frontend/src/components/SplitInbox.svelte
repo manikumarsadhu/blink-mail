@@ -90,12 +90,17 @@
           </p>
         </div>
       {:else}
-        <ul class="flex-1 divide-y divide-slate-100 overflow-y-auto max-h-[460px] dark:divide-slate-800/80">
+        <ul class="flex-1 divide-y divide-slate-100 overflow-y-auto max-h-[260px] lg:max-h-[460px] dark:divide-slate-800/80">
           {#each $inboxStore.emails as email (email.id)}
             <li>
               <button
                 type="button"
-                onclick={() => inboxStore.openEmail(email.id)}
+                onclick={() => {
+                  void inboxStore.openEmail(email.id);
+                  if (window.innerWidth < 1024) {
+                    document.getElementById('blinkmail-email-reader')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
                 class="relative w-full px-4 py-3.5 text-left transition-colors cursor-pointer {selectedEmail?.id === email.id
                   ? 'bg-indigo-50/80 dark:bg-indigo-500/15'
                   : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}"
@@ -145,7 +150,7 @@
     </aside>
 
     <!-- Right Pane: Selected Email Detail -->
-    <div class="flex min-w-0 flex-col">
+    <div id="blinkmail-email-reader" class="flex min-w-0 flex-col">
       {#if $inboxStore.loadingDetail}
         <div class="flex flex-1 items-center justify-center p-12 text-sm text-slate-500 dark:text-slate-400">
           Loading message...
