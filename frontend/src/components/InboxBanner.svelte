@@ -168,6 +168,15 @@
       <span>
         Expires in <strong class="font-mono text-slate-900 dark:text-white">{countdown}</strong>
       </span>
+      <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={$inboxStore.autoRefresh}
+          onchange={() => inboxStore.toggleAutoRefresh()}
+          class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
+        />
+        <span>Auto-refresh (10s)</span>
+      </label>
     </div>
 
     {#if showCustom}

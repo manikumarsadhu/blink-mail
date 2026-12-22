@@ -18,6 +18,7 @@ export interface InboxState {
   loadingEmails: boolean;
   loadingDetail: boolean;
   error: string | null;
+  autoRefresh: boolean;
 }
 
 const initialState: InboxState = {
@@ -29,6 +30,7 @@ const initialState: InboxState = {
   loadingEmails: false,
   loadingDetail: false,
   error: null,
+  autoRefresh: true,
 };
 
 function loadSession(): StoredSession | null {
@@ -201,6 +203,10 @@ function createInboxStore() {
     }
   }
 
+  function toggleAutoRefresh(): void {
+    update((s) => ({ ...s, autoRefresh: !s.autoRefresh }));
+  }
+
   return {
     subscribe,
     init,
@@ -210,6 +216,7 @@ function createInboxStore() {
     openEmail,
     closeEmail,
     deleteEmail,
+    toggleAutoRefresh,
   };
 }
 

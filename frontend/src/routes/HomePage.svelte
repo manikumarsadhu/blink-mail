@@ -7,6 +7,14 @@
 
   onMount(() => {
     void inboxStore.init();
+
+    const interval = setInterval(() => {
+      if ($inboxStore.autoRefresh && $inboxStore.accessToken && !$inboxStore.loadingEmails) {
+        void inboxStore.refreshEmails();
+      }
+    }, 10000);
+
+    return () => clearInterval(interval);
   });
 </script>
 
