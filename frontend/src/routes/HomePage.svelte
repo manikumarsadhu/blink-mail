@@ -24,17 +24,22 @@
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      inboxStore.stopStream();
     };
   });
 
+  let activeStreamKey = '';
   $effect(() => {
     const token = $inboxStore.accessToken;
     const enabled = $inboxStore.autoRefresh;
-    if (token && enabled) {
+    const nextKey = token && enabled ? token : '';
+    if (nextKey === activeStreamKey) return;
+    activeStreamKey = nextKey;
+    if (nextKey) {
       inboxStore.startStream();
-      return () => inboxStore.stopStream();
+    } else {
+      inboxStore.stopStream();
     }
-    inboxStore.stopStream();
   });
 
   async function handleShowEmails(customLocalPart?: string, isPrivate = false) {
