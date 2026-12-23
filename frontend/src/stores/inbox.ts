@@ -19,6 +19,7 @@ export interface InboxState {
   loadingDetail: boolean;
   error: string | null;
   autoRefresh: boolean;
+  autoRefreshCountdown: number;
 }
 
 const initialState: InboxState = {
@@ -30,7 +31,8 @@ const initialState: InboxState = {
   loadingEmails: false,
   loadingDetail: false,
   error: null,
-  autoRefresh: false,
+  autoRefresh: true,
+  autoRefreshCountdown: 10,
 };
 
 function loadSession(): StoredSession | null {
@@ -157,7 +159,7 @@ function createInboxStore() {
     update((s) => ({ ...s, loadingEmails: true, error: null }));
     try {
       const data = await blinkApi.listEmails(accessToken);
-      update((s) => ({ ...s, emails: data.emails, loadingEmails: false }));
+      update((s) => ({ ...s, emails: data.emails, loadingEmails: false, autoRefreshCountdown: 10 }));
     } catch (err) {
       update((s) => ({
         ...s,
@@ -215,7 +217,18 @@ function createInboxStore() {
   }
 
   function toggleAutoRefresh(): void {
-    update((s) => ({ ...s, autoRefresh: !s.autoRefresh }));
+    update((s) => ({ ...s, autoRefresh: !s.autoRefresh, autoRefreshCountdown: 10 }));
+  }
+
+  function tickAutoRefresh(): void {
+    const s = get(store);
+    if (!s.autoRefresh || !s.accessToken || s.loadingEmails) return;
+    if (s.autoRefreshCountdown <= 1) {
+      update((curr) => ({ ...curr, autoRefreshCountdown: 10 }));
+      void refreshEmails();
+    } else {
+      update((curr) => ({ ...curr, autoRefreshCountdown: curr.autoRefreshCountdown - 1 }));
+    }
   }
 
   return {
@@ -229,6 +242,7 @@ function createInboxStore() {
     closeEmail,
     deleteEmail,
     toggleAutoRefresh,
+    tickAutoRefresh,
   };
 }
 

@@ -214,7 +214,7 @@
             onchange={() => inboxStore.toggleAutoRefresh()}
             class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
           />
-          <span>Auto-refresh (10s)</span>
+          <span>Auto-refresh ({$inboxStore.autoRefreshCountdown}s)</span>
         </label>
       {/if}
     </div>

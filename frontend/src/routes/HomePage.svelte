@@ -11,10 +11,8 @@
     inboxStore.hydrateFromSession();
 
     const interval = setInterval(() => {
-      if ($inboxStore.autoRefresh && $inboxStore.accessToken && !$inboxStore.loadingEmails) {
-        void inboxStore.refreshEmails();
-      }
-    }, 10000);
+      inboxStore.tickAutoRefresh();
+    }, 1000);
 
     return () => clearInterval(interval);
   });
