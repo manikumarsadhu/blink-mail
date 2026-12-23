@@ -223,8 +223,5 @@
         ? 'Private mode: protected by a secret token so nobody else can read your emails.'
         : 'Open mode (default): receives mail before opening, anyone with the name can view it.'}
     </p>
-    <p class="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">
-      Emails usually arrive in 2-8 seconds - click Show Emails first, then Refresh.
-    </p>
   </div>
 </section>

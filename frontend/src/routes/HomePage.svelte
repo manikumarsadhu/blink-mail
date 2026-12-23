@@ -46,6 +46,9 @@
   <InboxBanner onShowEmails={handleShowEmails} loading={loadingShowEmails} />
 
   {#if showEmailsPane}
+    <p class="text-center text-xs text-slate-600 dark:text-slate-400">
+      Note: Emails usually arrive in 2-8 seconds - click Show Emails first, then Refresh.
+    </p>
     <SplitInbox />
   {/if}
 
