@@ -201,13 +201,14 @@ describe('BlinkMail Backend API', () => {
     const customRes = await app.request('/api/inboxes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ localPart: 'Mani' }),
+      body: JSON.stringify({ localPart: 'Mani', isPrivate: true }),
     });
     expect(customRes.status).toBe(201);
     const customJson = (await customRes.json()) as {
-      data: { emailAddress: string; accessToken: string };
+      data: { emailAddress: string; accessToken: string; isPrivate: boolean };
     };
     expect(customJson.data.emailAddress).toBe('mani@blinkmail.com');
+    expect(customJson.data.isPrivate).toBe(true);
 
     const dupRes = await app.request('/api/inboxes', {
       method: 'POST',
@@ -215,6 +216,17 @@ describe('BlinkMail Backend API', () => {
       body: JSON.stringify({ localPart: 'mani' }),
     });
     expect(dupRes.status).toBe(409);
+
+    const publicRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localPart: 'publicuser' }),
+    });
+    expect(publicRes.status).toBe(201);
+    const publicJson = (await publicRes.json()) as {
+      data: { isPrivate: boolean };
+    };
+    expect(publicJson.data.isPrivate).toBe(false);
 
     const reservedRes = await app.request('/api/inboxes', {
       method: 'POST',

@@ -57,7 +57,7 @@ export function createInboxRoutes(storage: StorageProvider) {
     } | null;
     const requestedLocalPart =
       typeof body?.localPart === 'string' ? body.localPart.trim().toLowerCase() : '';
-    const isPrivate = body?.isPrivate !== false;
+    const isPrivate = body?.isPrivate === true;
 
     let emailAddress = '';
 

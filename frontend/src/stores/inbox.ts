@@ -107,7 +107,7 @@ function createInboxStore() {
     }
   }
 
-  async function generateNewInbox(localPart?: string, isPrivate = true): Promise<boolean> {
+  async function generateNewInbox(localPart?: string, isPrivate = false): Promise<boolean> {
     update((s) => ({ ...s, loadingInbox: true, error: null }));
     try {
       const created = await blinkApi.createInbox(localPart, isPrivate);

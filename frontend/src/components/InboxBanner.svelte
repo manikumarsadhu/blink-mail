@@ -158,7 +158,7 @@
                 type="button"
                 onclick={async () => {
                   showMenu = false;
-                  const ok = await inboxStore.generateNewInbox();
+                  const ok = await inboxStore.generateNewInbox(undefined, isPrivate);
                   if (ok && $inboxStore.inbox) {
                     localPartInput = $inboxStore.inbox.emailAddress.split('@')[0] ?? '';
                   }
