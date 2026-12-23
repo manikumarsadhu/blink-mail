@@ -1,9 +1,11 @@
 import { Hono } from 'hono';
+import { streamSSE } from 'hono/streaming';
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../../database/index.js';
 import { attachments, emails } from '../../database/schema.js';
 import { requireInboxAuth, type AuthenticatedInbox } from '../../middleware/auth.js';
 import type { StorageProvider } from '../storage/index.js';
+import { onNewEmail } from './events.js';
 
 export function createEmailRoutes(storage: StorageProvider) {
   const router = new Hono<{ Variables: { inbox: AuthenticatedInbox } }>();
@@ -71,6 +73,42 @@ export function createEmailRoutes(storage: StorageProvider) {
         page,
         limit,
       },
+    });
+  });
+
+  router.get('/stream', (c) => {
+    const inbox = c.get('inbox');
+    c.header('Cache-Control', 'no-cache, no-transform');
+    c.header('X-Accel-Buffering', 'no');
+
+    return streamSSE(c, async (stream) => {
+      let closed = false;
+      const unsubscribe = onNewEmail(inbox.id, (payload) => {
+        if (closed) return;
+        void stream.writeSSE({
+          event: 'new_email',
+          data: JSON.stringify(payload),
+        });
+      });
+
+      const heartbeat = setInterval(() => {
+        if (closed) return;
+        void stream.writeSSE({ event: 'ping', data: '' });
+      }, 25_000);
+
+      await stream.writeSSE({
+        event: 'connected',
+        data: JSON.stringify({ inboxId: inbox.id }),
+      });
+
+      await new Promise<void>((resolve) => {
+        stream.onAbort(() => {
+          closed = true;
+          clearInterval(heartbeat);
+          unsubscribe();
+          resolve();
+        });
+      });
     });
   });
 

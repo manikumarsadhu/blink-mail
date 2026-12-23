@@ -64,6 +64,14 @@ function saveSession(session: StoredSession | null): void {
 }
 
 function createInboxStore() {
+  const AUTO_REFRESH_MS = 10_000;
+  const FOCUS_REFRESH_THROTTLE_MS = 2_000;
+  let nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
+  let lastRefreshAt = 0;
+  let streamController: AbortController | null = null;
+  let streamReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let streamToken: string | null = null;
+
   const store = writable<InboxState>(initialState);
   const { subscribe, update } = store;
 
@@ -156,14 +164,18 @@ function createInboxStore() {
   async function refreshEmails(): Promise<void> {
     const { accessToken } = get(store);
     if (!accessToken) return;
+    lastRefreshAt = Date.now();
     update((s) => ({ ...s, loadingEmails: true, error: null }));
     try {
       const data = await blinkApi.listEmails(accessToken);
+      nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
       update((s) => ({ ...s, emails: data.emails, loadingEmails: false, autoRefreshCountdown: 10 }));
     } catch (err) {
+      nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
       update((s) => ({
         ...s,
         loadingEmails: false,
+        autoRefreshCountdown: 10,
         error: err instanceof Error ? err.message : 'Failed to refresh inbox.',
       }));
     }
@@ -217,18 +229,94 @@ function createInboxStore() {
   }
 
   function toggleAutoRefresh(): void {
+    nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
     update((s) => ({ ...s, autoRefresh: !s.autoRefresh, autoRefreshCountdown: 10 }));
   }
 
   function tickAutoRefresh(): void {
     const s = get(store);
     if (!s.autoRefresh || !s.accessToken || s.loadingEmails) return;
-    if (s.autoRefreshCountdown <= 1) {
+    const remaining = Math.ceil((nextRefreshAt - Date.now()) / 1000);
+    if (remaining <= 0) {
+      nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
       update((curr) => ({ ...curr, autoRefreshCountdown: 10 }));
       void refreshEmails();
-    } else {
-      update((curr) => ({ ...curr, autoRefreshCountdown: curr.autoRefreshCountdown - 1 }));
+    } else if (remaining !== s.autoRefreshCountdown) {
+      update((curr) => ({ ...curr, autoRefreshCountdown: Math.min(10, remaining) }));
     }
+  }
+
+  function refreshOnFocus(): void {
+    const s = get(store);
+    if (!s.autoRefresh || !s.accessToken || s.loadingEmails) return;
+    if (Date.now() - lastRefreshAt < FOCUS_REFRESH_THROTTLE_MS) return;
+    nextRefreshAt = Date.now() + AUTO_REFRESH_MS;
+    update((curr) => ({ ...curr, autoRefreshCountdown: 10 }));
+    void refreshEmails();
+  }
+
+  function stopStream(): void {
+    if (streamReconnectTimer) {
+      clearTimeout(streamReconnectTimer);
+      streamReconnectTimer = null;
+    }
+    if (streamController) {
+      streamController.abort();
+      streamController = null;
+    }
+    streamToken = null;
+  }
+
+  function startStream(): void {
+    const { accessToken, autoRefresh } = get(store);
+    if (!accessToken || !autoRefresh) return;
+    if (streamController && streamToken === accessToken) return;
+
+    stopStream();
+    const controller = new AbortController();
+    streamController = controller;
+    streamToken = accessToken;
+
+    void (async () => {
+      try {
+        const res = await fetch('/api/inboxes/me/emails/stream', {
+          headers: { 'X-Inbox-Token': accessToken },
+          signal: controller.signal,
+        });
+        if (!res.ok || !res.body) {
+          throw new Error(`SSE stream failed (${res.status})`);
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() ?? '';
+          for (const frame of frames) {
+            if (frame.includes('event: new_email')) {
+              void refreshEmails();
+            }
+          }
+        }
+      } catch {
+        // Ignore abort errors; reconnect below if still active
+      } finally {
+        if (streamController === controller) {
+          streamController = null;
+          const curr = get(store);
+          if (curr.autoRefresh && curr.accessToken === accessToken) {
+            streamReconnectTimer = setTimeout(() => {
+              streamReconnectTimer = null;
+              startStream();
+            }, 3000);
+          }
+        }
+      }
+    })();
   }
 
   return {
@@ -243,6 +331,9 @@ function createInboxStore() {
     deleteEmail,
     toggleAutoRefresh,
     tickAutoRefresh,
+    refreshOnFocus,
+    startStream,
+    stopStream,
   };
 }
 

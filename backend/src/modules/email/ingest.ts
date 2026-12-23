@@ -5,6 +5,7 @@ import { db } from '../../database/index.js';
 import { attachments, blockedSenders, emails, inboxes } from '../../database/schema.js';
 import { generatePublicAccessToken, hashAccessToken } from '../../utils/crypto.js';
 import type { StorageProvider } from '../storage/index.js';
+import { emitNewEmail } from './events.js';
 import { parseRawMimeEmail } from './parser.js';
 
 export interface IngestResult {
@@ -158,6 +159,8 @@ export async function ingestIncomingEmail(params: {
     }
     throw err;
   }
+
+  emitNewEmail(inbox.id, emailId);
 
   return { status: 'accepted', httpStatus: 201, emailId };
 }

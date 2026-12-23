@@ -14,7 +14,27 @@
       inboxStore.tickAutoRefresh();
     }, 1000);
 
-    return () => clearInterval(interval);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        inboxStore.refreshOnFocus();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  });
+
+  $effect(() => {
+    const token = $inboxStore.accessToken;
+    const enabled = $inboxStore.autoRefresh;
+    if (token && enabled) {
+      inboxStore.startStream();
+      return () => inboxStore.stopStream();
+    }
+    inboxStore.stopStream();
   });
 
   async function handleShowEmails(customLocalPart?: string, isPrivate = false) {

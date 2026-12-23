@@ -275,4 +275,39 @@ describe('BlinkMail Backend API', () => {
     }
     expect(lastStatus).toBe(429);
   });
+
+  it('streams new_email SSE events for authenticated inbox', async () => {
+    const { emitNewEmail } = await import('../modules/email/events.js');
+    const [inboxRow] = await db
+      .select()
+      .from(inboxes)
+      .where(eq(inboxes.accessTokenHash, hashAccessToken(inboxToken)))
+      .limit(1);
+    expect(inboxRow).toBeDefined();
+
+    const controller = new AbortController();
+    const res = await app.request(
+      '/api/inboxes/me/emails/stream',
+      {
+        headers: { 'X-Inbox-Token': inboxToken },
+        signal: controller.signal,
+      }
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+
+    const reader = res.body!.getReader();
+    const decoder = new TextDecoder();
+    const firstChunk = await reader.read();
+    expect(decoder.decode(firstChunk.value)).toContain('event: connected');
+
+    emitNewEmail(inboxRow!.id, 'em_sse_123');
+    const secondChunk = await reader.read();
+    const text = decoder.decode(secondChunk.value);
+    expect(text).toContain('event: new_email');
+    expect(text).toContain('em_sse_123');
+
+    controller.abort();
+    await reader.cancel().catch(() => null);
+  });
 });
