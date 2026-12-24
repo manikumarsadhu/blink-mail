@@ -25,7 +25,24 @@
       a: 'No. SadhuGmail is strictly receive-only to prevent spam and abuse.',
     },
   ];
+
+  const faqJsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  });
 </script>
+
+<svelte:head>
+  {@html `<script type="application/ld+json">${faqJsonLd}<\/script>`}
+</svelte:head>
 
 <article class="space-y-6 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-8">
   <div>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="SadhuGmail - Private Token-Protected & Instant Disposable Email on sadhugmail.com. Lock your temporary inbox with Private Token Security or use Open Inbox mode."
+      content="Create free, instant disposable @sadhugmail.com email addresses with Private Token Security, tracker &amp; XSS protection, and automatic 24-hour deletion."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://sadhugmail.com/" />
@@ -17,34 +17,58 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="SadhuGmail" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="SadhuGmail" />
-    <meta property="og:title" content="SadhuGmail - Instant Temporary Email" />
+    <meta property="og:title" content="SadhuGmail - Free Temporary Email | Private Disposable Inbox" />
     <meta
       property="og:description"
-      content="Generate free disposable @sadhugmail.com email addresses instantly. Read emails safely with automatic 24h deletion."
+      content="Create free, instant disposable @sadhugmail.com email addresses with Private Token Security, tracker &amp; XSS protection, and automatic 24-hour deletion."
     />
     <meta property="og:url" content="https://sadhugmail.com/" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="SadhuGmail - Instant Temporary Email" />
+    <meta property="og:image" content="https://sadhugmail.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SadhuGmail - Free Private Temporary Email" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SadhuGmail - Free Temporary Email | Private Disposable Inbox" />
     <meta
       name="twitter:description"
-      content="Generate free disposable @sadhugmail.com email addresses instantly without registration."
+      content="Create free, instant disposable @sadhugmail.com email addresses with Private Token Security, tracker &amp; XSS protection, and automatic 24-hour deletion."
     />
-    <title>SadhuGmail - Free Temporary Email</title>
+    <meta name="twitter:image" content="https://sadhugmail.com/og-image.png" />
+    <meta name="twitter:image:alt" content="SadhuGmail - Free Private Temporary Email" />
+    <title>SadhuGmail - Free Temporary Email | Private Disposable Inbox</title>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "SadhuGmail",
-        "url": "https://sadhugmail.com/",
-        "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Web",
-        "description": "Free, instant, privacy-focused temporary disposable email service with automatic 24-hour deletion.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "SadhuGmail",
+            "url": "https://sadhugmail.com/",
+            "description": "Free, instant, privacy-focused temporary disposable email service on sadhugmail.com."
+          },
+          {
+            "@type": "WebApplication",
+            "name": "SadhuGmail",
+            "url": "https://sadhugmail.com/",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web",
+            "browserRequirements": "Requires JavaScript",
+            "description": "Free, instant, privacy-focused temporary disposable email service with Private Token Security, XSS/tracker protection, and automatic 24-hour deletion.",
+            "featureList": [
+              "Instant disposable @sadhugmail.com email addresses",
+              "Private Token Security for locked inboxes",
+              "HTML sanitization and tracking pixel blocking",
+              "Automatic 24-hour inbox expiration and purge"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -66,6 +90,18 @@
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300">
     <div id="app"></div>
+    <noscript>
+      <main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6">
+        <h1>SadhuGmail - Free Temporary Email</h1>
+        <p>Create instant, disposable @sadhugmail.com email addresses without registration. Protected with Private Token Security, HTML/XSS sanitization, and automatic 24-hour deletion.</p>
+        <p>Please enable JavaScript to generate and read your temporary inbox.</p>
+        <nav>
+          <a href="/faq">FAQ</a> |
+          <a href="/privacy">Privacy Policy</a> |
+          <a href="/contact">Contact</a>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

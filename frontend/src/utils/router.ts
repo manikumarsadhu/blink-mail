@@ -6,9 +6,9 @@ const VALID_ROUTES = new Set<RoutePath>(['/', '/privacy', '/faq', '/contact']);
 
 const ROUTE_SEO: Record<RoutePath, { title: string; description: string }> = {
   '/': {
-    title: 'SadhuGmail - Free Temporary Email | Email. Instantly. Privately.',
+    title: 'SadhuGmail - Free Temporary Email | Private Disposable Inbox',
     description:
-      'SadhuGmail - Email. Instantly. Privately. Create instant, free disposable temporary email addresses on sadhugmail.com without registration.',
+      'Create free, instant disposable @sadhugmail.com email addresses with Private Token Security, tracker & XSS protection, and automatic 24-hour deletion.',
   },
   '/privacy': {
     title: 'Privacy Policy - SadhuGmail',
@@ -27,14 +27,22 @@ const ROUTE_SEO: Record<RoutePath, { title: string; description: string }> = {
   },
 };
 
+function setMetaAttr(selector: string, attr: string, value: string): void {
+  document.querySelector(selector)?.setAttribute(attr, value);
+}
+
 function updateHeadSeo(path: RoutePath): void {
   if (typeof document === 'undefined') return;
   const seo = ROUTE_SEO[path];
+  const url = `https://sadhugmail.com${path === '/' ? '/' : path}`;
   document.title = seo.title;
-  const desc = document.querySelector('meta[name="description"]');
-  if (desc) desc.setAttribute('content', seo.description);
-  const canonical = document.querySelector('link[rel="canonical"]');
-  if (canonical) canonical.setAttribute('href', `https://sadhugmail.com${path === '/' ? '/' : path}`);
+  setMetaAttr('meta[name="description"]', 'content', seo.description);
+  setMetaAttr('link[rel="canonical"]', 'href', url);
+  setMetaAttr('meta[property="og:title"]', 'content', seo.title);
+  setMetaAttr('meta[property="og:description"]', 'content', seo.description);
+  setMetaAttr('meta[property="og:url"]', 'content', url);
+  setMetaAttr('meta[name="twitter:title"]', 'content', seo.title);
+  setMetaAttr('meta[name="twitter:description"]', 'content', seo.description);
 }
 
 function normalizePath(pathname: string): RoutePath {
