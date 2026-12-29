@@ -43,21 +43,49 @@ async function getInboxLifetimeHours(): Promise<number> {
   return env.INBOX_LIFETIME_HOURS;
 }
 
+function getAvailableDomains(): string[] {
+  return Array.from(
+    new Set([env.EMAIL_DOMAIN.toLowerCase(), ...env.ALLOWED_DOMAINS].filter(Boolean))
+  );
+}
+
 export function createInboxRoutes(storage: StorageProvider) {
   const router = new Hono<{ Variables: { inbox: AuthenticatedInbox } }>();
+
+  router.get('/domains', (c) => {
+    const domains = getAvailableDomains();
+    return c.json({
+      success: true,
+      data: {
+        domains,
+        defaultDomain: domains[0] ?? env.EMAIL_DOMAIN.toLowerCase(),
+      },
+    });
+  });
 
   router.post('/', async (c) => {
     const reserved = await getReservedLocalParts();
     const lifetimeHours = await getInboxLifetimeHours();
-    const domain = env.EMAIL_DOMAIN.toLowerCase();
+    const availableDomains = getAvailableDomains();
+    const defaultDomain = availableDomains[0] ?? env.EMAIL_DOMAIN.toLowerCase();
 
     const body = (await c.req.json().catch(() => null)) as {
       localPart?: unknown;
       isPrivate?: unknown;
+      domain?: unknown;
     } | null;
     const requestedLocalPart =
       typeof body?.localPart === 'string' ? body.localPart.trim().toLowerCase() : '';
     const isPrivate = body?.isPrivate === true;
+    const requestedDomain =
+      typeof body?.domain === 'string'
+        ? body.domain.trim().toLowerCase().replace(/^@/, '')
+        : '';
+
+    if (requestedDomain && !availableDomains.includes(requestedDomain)) {
+      return c.json({ success: false, error: 'Unsupported email domain.' }, 400);
+    }
+    const domain = requestedDomain || defaultDomain;
 
     let emailAddress = '';
 

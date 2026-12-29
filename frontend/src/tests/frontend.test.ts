@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { sanitizeEmailHtml } from '../utils/sanitize.js';
+import { buildSandboxedSrcDoc, sanitizeEmailHtml } from '../utils/sanitize.js';
 import { formatBytes, formatCountdown } from '../utils/format.js';
+import { extractOtp, extractVerificationLinks } from '../utils/otp.js';
 import { inboxStore } from '../stores/inbox.js';
 
 describe('sanitizeEmailHtml', () => {
@@ -57,6 +58,7 @@ describe('format utilities', () => {
 
 describe('inboxStore', () => {
   beforeEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
     vi.restoreAllMocks();
   });
@@ -162,5 +164,109 @@ describe('inboxStore', () => {
 
     await inboxStore.generateNewInbox();
     expect(get(inboxStore).error).toContain('Rate limit exceeded');
+  });
+
+  it('persists session in localStorage and unlocks private inbox with token', async () => {
+    const expiresAt = new Date(Date.now() + 86400_000).toISOString();
+    globalThis.fetch = vi
+      .fn()
+      // GET /api/inboxes/me
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              emailAddress: 'priv123@sadhugmail.com',
+              createdAt: new Date().toISOString(),
+              expiresAt,
+              status: 'active',
+              isPrivate: true,
+            },
+          }),
+          { status: 200 }
+        )
+      )
+      // GET /api/inboxes/me/emails
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, data: { emails: [], total: 0 } }), { status: 200 })
+      );
+
+    const ok = await inboxStore.unlockWithToken('priv_token_1234567890');
+    expect(ok).toBe(true);
+    expect(get(inboxStore).inbox?.emailAddress).toBe('priv123@sadhugmail.com');
+    expect(get(inboxStore).inbox?.isPrivate).toBe(true);
+    expect(localStorage.getItem('blinkmail_session_v1')).toContain('priv_token_1234567890');
+  });
+
+  it('loads available domains and uses selected domain when creating inbox', async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: { domains: ['sadhugmail.com', 'blinkmail.org'], defaultDomain: 'sadhugmail.com' },
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              emailAddress: 'custom@blinkmail.org',
+              accessToken: 'tok_multi_1234567890',
+              createdAt: new Date().toISOString(),
+              expiresAt: new Date(Date.now() + 86400_000).toISOString(),
+              status: 'active',
+            },
+          }),
+          { status: 201 }
+        )
+      );
+
+    await inboxStore.loadDomains();
+    expect(get(inboxStore).domains).toEqual(['sadhugmail.com', 'blinkmail.org']);
+
+    inboxStore.setSelectedDomain('blinkmail.org');
+    await inboxStore.generateNewInbox('custom', false);
+    expect(get(inboxStore).inbox?.emailAddress).toBe('custom@blinkmail.org');
+  });
+});
+
+describe('extractOtp', () => {
+  it('detects OTP codes from subject, text, or HTML with verification context', () => {
+    expect(extractOtp({ subject: 'Your verification code is 482910' })).toBe('482910');
+    expect(extractOtp({ textBody: 'Use OTP: 123-456 to sign in.' })).toBe('123456');
+    expect(extractOtp({ htmlBody: '<p>739104 is your <strong>security code</strong>.</p>' })).toBe('739104');
+  });
+
+  it('ignores numbers without verification context or inside URLs', () => {
+    expect(extractOtp({ textBody: 'Order total is $1299 in 2026. Visit https://example.com/otp/998877' })).toBeNull();
+  });
+
+  it('extracts and highlights verification links while stripping tracking params and ignoring unsubscribe links', () => {
+    const htmlBody = `
+      <p><a href="https://app.example.com/verify?token=abc&utm_source=mail&fbclid=xyz&mc_eid=123">Verify Email</a></p>
+      <p><a href="https://app.example.com/unsubscribe">Unsubscribe</a></p>
+    `;
+    const links = extractVerificationLinks({ htmlBody });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toEqual({
+      url: 'https://app.example.com/verify?token=abc',
+      label: 'Verify Email',
+      host: 'app.example.com',
+    });
+
+    const sanitized = sanitizeEmailHtml(htmlBody);
+    expect(sanitized.html).toContain('class="blink-verify-link"');
+
+    const blockedDoc = buildSandboxedSrcDoc(sanitized.html, false);
+    expect(blockedDoc).toContain("img-src 'none'");
+    expect(blockedDoc).toContain("font-src 'none'");
+
+    const allowedDoc = buildSandboxedSrcDoc(sanitized.html, true);
+    expect(allowedDoc).toContain('img-src https: http: data:');
   });
 });

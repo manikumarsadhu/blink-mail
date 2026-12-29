@@ -7,12 +7,12 @@
   </div>
 
   <section class="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-    <h2 class="text-base font-semibold text-slate-900 dark:text-white">How Temporary Email Works</h2>
+    <h2 class="text-base font-semibold text-slate-900 dark:text-white">Open Mode vs. Private Access Token</h2>
     <p>
-      When you open SadhuGmail, the server generates a cryptographically random email address and a
-      separate high-entropy access token for your browser session. Only the secure hash of that
-      token is stored on the server, ensuring that no one can read your inbox by guessing the
-      public email address alone.
+      In <strong class="text-slate-900 dark:text-white">Open mode (default)</strong>, any address can receive mail even before you open it, and anyone who knows or enters that address name can view its messages.
+    </p>
+    <p>
+      When you enable <strong class="text-slate-900 dark:text-white">Private Access Token</strong>, the server generates a high-entropy secret token and stores only its cryptographic hash on the server. Nobody else can open or read that inbox without your token, which you can also copy to unlock the inbox on another browser or device.
     </p>
   </section>
 
@@ -29,10 +29,21 @@
   <section class="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
     <h2 class="text-base font-semibold text-slate-900 dark:text-white">What Data Is Stored</h2>
     <ul class="list-disc space-y-1 pl-5">
-      <li>Temporary email address, creation timestamp, expiration timestamp, and hashed access token.</li>
+      <li>Temporary email address, creation timestamp, expiration timestamp, privacy mode flag, and hashed access token.</li>
       <li>Incoming email metadata (sender, recipient, subject, timestamp), parsed bodies, and attachments while the inbox is active.</li>
+      <li>Voluntary feedback or abuse reports submitted via the Contact page (topic, message, optional reply email, and timestamp).</li>
       <li>No user accounts, passwords, or personal profile data are collected.</li>
     </ul>
+  </section>
+
+  <section class="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+    <h2 class="text-base font-semibold text-slate-900 dark:text-white">Browser Storage &amp; Server Logs</h2>
+    <p>
+      Your active inbox metadata and access token are saved in your browser's <code class="font-mono text-xs text-slate-800 dark:text-slate-200">localStorage</code> so your session persists across tabs and page reloads until the inbox expires or is deleted.
+    </p>
+    <p>
+      Server request logs record only the HTTP method, path, status code, and response duration for operational monitoring — request bodies, access tokens, and email contents are never logged.
+    </p>
   </section>
 
   <section class="space-y-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">

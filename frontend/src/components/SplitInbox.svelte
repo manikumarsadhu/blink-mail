@@ -2,29 +2,85 @@
   import { blinkApi } from '../services/api.js';
   import { inboxStore } from '../stores/inbox.js';
   import { formatBytes, formatRelativeDate } from '../utils/format.js';
+  import { extractOtp, extractVerificationLinks } from '../utils/otp.js';
   import { buildSandboxedSrcDoc, sanitizeEmailHtml } from '../utils/sanitize.js';
 
   let viewMode = $state<'html' | 'text'>('html');
   let allowRemoteImages = $state(false);
   let downloadError = $state<string | null>(null);
+  let otpCopied = $state(false);
+  let copiedLinkUrl = $state<string | null>(null);
+  let searchQuery = $state('');
 
   let selectedEmail = $derived($inboxStore.selectedEmail);
+  let normalizedQuery = $derived(searchQuery.trim().toLowerCase());
+  let filteredEmails = $derived(
+    normalizedQuery
+      ? $inboxStore.emails.filter(
+          (e) =>
+            e.subject.toLowerCase().includes(normalizedQuery) ||
+            e.senderName.toLowerCase().includes(normalizedQuery) ||
+            e.senderEmail.toLowerCase().includes(normalizedQuery)
+        )
+      : $inboxStore.emails
+  );
+  let detectedOtp = $derived(selectedEmail ? extractOtp(selectedEmail) : null);
+  let verificationLinks = $derived(selectedEmail ? extractVerificationLinks(selectedEmail) : []);
 
   $effect(() => {
     selectedEmail?.id;
     allowRemoteImages = false;
     downloadError = null;
+    otpCopied = false;
+    copiedLinkUrl = null;
     viewMode = selectedEmail?.htmlBody ? 'html' : 'text';
   });
+
+  async function copyOtp(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      otpCopied = true;
+      setTimeout(() => (otpCopied = false), 2000);
+    } catch {
+      // Fallback ignored if clipboard permission denied
+    }
+  }
+
+  async function copyLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      copiedLinkUrl = url;
+      setTimeout(() => {
+        if (copiedLinkUrl === url) copiedLinkUrl = null;
+      }, 2000);
+    } catch {
+      // Fallback ignored if clipboard permission denied
+    }
+  }
 
   let sanitized = $derived(
     selectedEmail?.htmlBody ? sanitizeEmailHtml(selectedEmail.htmlBody, allowRemoteImages) : null
   );
-  let srcDoc = $derived(sanitized ? buildSandboxedSrcDoc(sanitized.html) : '');
+  let srcDoc = $derived(sanitized ? buildSandboxedSrcDoc(sanitized.html, allowRemoteImages) : '');
+
+  const RISKY_EXT_RE =
+    /\.(exe|msi|bat|cmd|ps1|vbs|vbe|js|jse|wsf|scr|pif|com|hta|html|htm|svg|jar|app|dmg|pkg|sh)$/i;
+
+  function isRiskyAttachment(filename: string): boolean {
+    return RISKY_EXT_RE.test(filename.trim());
+  }
 
   async function handleDownload(attachmentId: string, filename: string) {
     const token = $inboxStore.accessToken;
     if (!token) return;
+    if (
+      isRiskyAttachment(filename) &&
+      !window.confirm(
+        `Warning: "${filename}" is an executable or script file type that can be unsafe to open locally. Download anyway?`
+      )
+    ) {
+      return;
+    }
     downloadError = null;
     try {
       await blinkApi.downloadAttachment(token, attachmentId, filename);
@@ -77,6 +133,31 @@
         </button>
       </div>
 
+      {#if $inboxStore.emails.length > 0}
+        <div class="border-b border-slate-200/80 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900/60">
+          <div class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 focus-within:border-indigo-500 dark:border-slate-700/80 dark:bg-slate-950/60">
+            <span class="material-symbols-rounded text-[16px] text-slate-400" aria-hidden="true">search</span>
+            <input
+              type="text"
+              bind:value={searchQuery}
+              placeholder="Search sender or subject..."
+              aria-label="Search inbox messages"
+              class="min-w-0 w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
+            />
+            {#if searchQuery}
+              <button
+                type="button"
+                onclick={() => (searchQuery = '')}
+                aria-label="Clear search"
+                class="rounded-md p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <span class="material-symbols-rounded text-[15px]" aria-hidden="true">close</span>
+              </button>
+            {/if}
+          </div>
+        </div>
+      {/if}
+
       {#if $inboxStore.loadingEmails && $inboxStore.emails.length === 0}
         <div class="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center">
           <svg class="h-7 w-7 animate-spin text-indigo-600 dark:text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -94,9 +175,21 @@
             Emails usually arrive in 2–8 seconds. Click Refresh or enable Auto-refresh.
           </p>
         </div>
+      {:else if filteredEmails.length === 0}
+        <div class="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center">
+          <span class="material-symbols-rounded text-[28px] text-slate-400" aria-hidden="true">search_off</span>
+          <p class="mt-2 text-sm font-semibold text-slate-900 dark:text-slate-100">No matching messages</p>
+          <button
+            type="button"
+            onclick={() => (searchQuery = '')}
+            class="mt-2 rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            Clear search
+          </button>
+        </div>
       {:else}
         <ul class="flex-1 divide-y divide-slate-100 overflow-y-auto max-h-[260px] lg:max-h-[460px] dark:divide-slate-800/80">
-          {#each $inboxStore.emails as email (email.id)}
+          {#each filteredEmails as email (email.id)}
             <li>
               <button
                 type="button"
@@ -151,7 +244,11 @@
       {/if}
 
       <div class="border-t border-slate-200/80 bg-slate-50/60 px-4 py-2 text-center text-[11px] font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400">
-        {$inboxStore.emails.length} {$inboxStore.emails.length === 1 ? 'email' : 'emails'} • page 1
+        {#if normalizedQuery}
+          {filteredEmails.length} of {$inboxStore.emails.length} {$inboxStore.emails.length === 1 ? 'email' : 'emails'}
+        {:else}
+          {$inboxStore.emails.length} {$inboxStore.emails.length === 1 ? 'email' : 'emails'} • page 1
+        {/if}
       </div>
     </aside>
 
@@ -219,6 +316,65 @@
           </div>
         </div>
 
+        {#if detectedOtp}
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-200/80 bg-indigo-50/80 px-5 py-2.5 dark:border-indigo-500/30 dark:bg-indigo-500/10">
+            <div class="flex items-center gap-2 text-xs font-medium text-indigo-900 dark:text-indigo-200">
+              <span class="material-symbols-rounded text-[16px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">pin</span>
+              <span>Verification code:</span>
+              <span class="rounded-lg bg-white px-2 py-0.5 font-mono text-sm font-bold tracking-wider text-indigo-700 shadow-xs dark:bg-slate-900 dark:text-indigo-300">
+                {detectedOtp}
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick={() => copyOtp(detectedOtp)}
+              class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors cursor-pointer"
+            >
+              <span class="material-symbols-rounded text-[14px]" aria-hidden="true">
+                {otpCopied ? 'check' : 'content_copy'}
+              </span>
+              <span>{otpCopied ? 'Copied' : 'Copy OTP'}</span>
+            </button>
+          </div>
+        {/if}
+
+        {#if verificationLinks.length > 0}
+          <div class="space-y-2 border-b border-emerald-200/80 bg-emerald-50/70 px-5 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+            {#each verificationLinks as link (link.url)}
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-2 text-xs font-medium text-emerald-900 dark:text-emerald-200">
+                  <span class="material-symbols-rounded shrink-0 text-[16px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">link</span>
+                  <span class="truncate">{link.label}</span>
+                  <span class="shrink-0 rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700 dark:bg-slate-900 dark:text-emerald-300">
+                    {link.host}
+                  </span>
+                </div>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                  >
+                    <span>Open</span>
+                    <span class="material-symbols-rounded text-[14px]" aria-hidden="true">open_in_new</span>
+                  </a>
+                  <button
+                    type="button"
+                    onclick={() => copyLink(link.url)}
+                    class="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-slate-900 dark:text-emerald-200 dark:hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                  >
+                    <span class="material-symbols-rounded text-[14px]" aria-hidden="true">
+                      {copiedLinkUrl === link.url ? 'check' : 'content_copy'}
+                    </span>
+                    <span>{copiedLinkUrl === link.url ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+              </div>
+            {/each}
+          </div>
+        {/if}
+
         {#if viewMode === 'html' && sanitized && sanitized.blockedRemoteImages > 0 && !allowRemoteImages}
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
             <span class="inline-flex items-center gap-1.5">
@@ -262,14 +418,25 @@
             {/if}
             <ul class="mt-2.5 flex flex-wrap gap-2">
               {#each selectedEmail.attachments as att (att.id)}
+                {@const risky = isRiskyAttachment(att.originalFilename)}
                 <li>
                   <button
                     type="button"
                     onclick={() => handleDownload(att.id, att.originalFilename)}
-                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title={risky ? 'Potentially unsafe executable or script file' : 'Download attachment'}
+                    class="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer {risky
+                      ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}"
                   >
-                    <span class="material-symbols-rounded text-[16px]" aria-hidden="true">attach_file</span>
+                    <span class="material-symbols-rounded text-[16px]" aria-hidden="true">
+                      {risky ? 'warning' : 'attach_file'}
+                    </span>
                     <span>{att.originalFilename}</span>
+                    {#if risky}
+                      <span class="rounded bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-900 dark:bg-amber-500/30 dark:text-amber-200">
+                        Risky
+                      </span>
+                    {/if}
                     <span class="text-slate-400 dark:text-slate-500">({formatBytes(att.fileSize)})</span>
                   </button>
                 </li>

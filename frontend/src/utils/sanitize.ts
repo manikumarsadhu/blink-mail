@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import { isVerificationLink } from './otp.js';
 
 export interface SanitizeResult {
   html: string;
@@ -28,6 +29,12 @@ export function sanitizeEmailHtml(
       } else {
         node.setAttribute('target', '_blank');
         node.setAttribute('rel', 'noopener noreferrer nofollow');
+        if (isVerificationLink(href, node.textContent ?? '')) {
+          const existingStyle = node.getAttribute('style') ?? '';
+          if (!/background/i.test(existingStyle)) {
+            node.setAttribute('class', `${node.getAttribute('class') ?? ''} blink-verify-link`.trim());
+          }
+        }
       }
     }
 
@@ -60,11 +67,15 @@ export function sanitizeEmailHtml(
 /**
  * Wraps sanitized email HTML in a minimal document for sandboxed iframe rendering.
  */
-export function buildSandboxedSrcDoc(sanitizedHtml: string): string {
+export function buildSandboxedSrcDoc(sanitizedHtml: string, allowRemoteImages = false): string {
+  const imgSrc = allowRemoteImages ? 'https: http: data:' : "'none'";
+  const csp = `default-src 'none'; style-src 'unsafe-inline'; img-src ${imgSrc}; font-src 'none'; media-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none';`;
+
   return `<!doctype html>
 <html>
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="${csp}" />
     <style>
       body {
         margin: 0;
@@ -78,6 +89,14 @@ export function buildSandboxedSrcDoc(sanitizedHtml: string): string {
       img { max-width: 100%; height: auto; }
       pre, code { white-space: pre-wrap; word-break: break-all; }
       a { color: #2563eb; }
+      a.blink-verify-link {
+        background: #eef2ff;
+        color: #4338ca;
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-weight: 600;
+        text-decoration: underline;
+      }
     </style>
   </head>
   <body>${sanitizedHtml}</body>

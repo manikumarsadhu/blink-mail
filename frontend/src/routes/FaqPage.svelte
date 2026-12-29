@@ -24,6 +24,10 @@
       q: 'Can I send emails from SadhuGmail?',
       a: 'No. SadhuGmail is strictly receive-only to prevent spam and abuse.',
     },
+    {
+      q: 'Can I use SadhuGmail for website logins and sign-ups?',
+      a: 'Yes for short-term sign-ups, free trials, one-time downloads, and testing. However, do not use it for permanent or critical accounts (banking, healthcare, government, or primary logins) because inboxes automatically expire after 24 hours—you will not be able to receive future password resets or login codes, and some websites block disposable email domains.',
+    },
   ];
 
   const faqJsonLd = JSON.stringify({

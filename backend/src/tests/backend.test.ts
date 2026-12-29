@@ -310,4 +310,34 @@ describe('BlinkMail Backend API', () => {
     controller.abort();
     await reader.cancel().catch(() => null);
   });
+
+  it('lists available domains and rejects unsupported domains on inbox creation', async () => {
+    const domainsRes = await app.request('/api/inboxes/domains');
+    expect(domainsRes.status).toBe(200);
+    const domainsJson = (await domainsRes.json()) as {
+      data: { domains: string[]; defaultDomain: string };
+    };
+    expect(domainsJson.data.domains.length).toBeGreaterThanOrEqual(1);
+    expect(domainsJson.data.defaultDomain).toBe(domainsJson.data.domains[0]);
+
+    const badRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localPart: 'testuser99', domain: 'not-allowed.invalid' }),
+    });
+    expect(badRes.status).toBe(400);
+  });
+
+  it('rejects dev default secrets when NODE_ENV is production', async () => {
+    const { parseEnv } = await import('../config/env.js');
+    expect(() => parseEnv({ NODE_ENV: 'production' })).toThrow();
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'production',
+        INTERNAL_HMAC_SECRET: 'prod-hmac-secret-0123456789abcdef',
+        TOKEN_PEPPER: 'prod-token-pepper-0123456789abcdef',
+        ADMIN_TOKEN: 'prod-admin-token-0123456789',
+      })
+    ).not.toThrow();
+  });
 });

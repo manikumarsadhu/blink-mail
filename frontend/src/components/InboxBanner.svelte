@@ -4,20 +4,30 @@
   let {
     onShowEmails,
     loading = false,
-  }: { onShowEmails: (customLocalPart?: string, isPrivate?: boolean) => void; loading?: boolean } = $props();
+  }: {
+    onShowEmails: (customLocalPart?: string, isPrivate?: boolean, domain?: string) => void;
+    loading?: boolean;
+  } = $props();
 
   let copied = $state(false);
+  let tokenCopied = $state(false);
   let showMenu = $state(false);
+  let showUnlock = $state(false);
+  let unlockTokenInput = $state('');
   let localPartInput = $state('');
   let isPrivate = $state(false);
 
   let currentLocalPart = $derived(
     $inboxStore.inbox?.emailAddress.split('@')[0] ?? ''
   );
-  let domainSuffix = $derived(
+  let currentDomain = $derived(
     $inboxStore.inbox?.emailAddress.includes('@')
       ? $inboxStore.inbox.emailAddress.split('@')[1]
       : 'sadhugmail.com'
+  );
+  let domainSuffix = $derived($inboxStore.selectedDomain || currentDomain || 'sadhugmail.com');
+  let availableDomains = $derived(
+    $inboxStore.domains.length > 0 ? $inboxStore.domains : [domainSuffix]
   );
 
   async function copyEmail() {
@@ -32,24 +42,52 @@
     }
   }
 
+  async function copyAccessToken() {
+    const token = $inboxStore.accessToken;
+    if (!token) return;
+    try {
+      await navigator.clipboard.writeText(token);
+      tokenCopied = true;
+      setTimeout(() => (tokenCopied = false), 2000);
+    } catch {
+      // Fallback ignored if clipboard permission denied
+    }
+  }
+
+  async function handleUnlock(e: Event) {
+    e.preventDefault();
+    const ok = await inboxStore.unlockWithToken(unlockTokenInput);
+    if (ok && $inboxStore.inbox) {
+      localPartInput = $inboxStore.inbox.emailAddress.split('@')[0] ?? '';
+      isPrivate = Boolean($inboxStore.inbox.isPrivate);
+      unlockTokenInput = '';
+      showUnlock = false;
+      onShowEmails(undefined, isPrivate);
+    }
+  }
+
   function submitOrShow(e?: Event) {
     e?.preventDefault();
     let clean = localPartInput.trim().toLowerCase();
-    const suffix = `@${(domainSuffix ?? 'sadhugmail.com').toLowerCase()}`;
-    if (clean.endsWith(suffix)) {
-      clean = clean.slice(0, -suffix.length);
-      localPartInput = clean;
+    for (const d of availableDomains) {
+      const suffix = `@${d.toLowerCase()}`;
+      if (clean.endsWith(suffix)) {
+        clean = clean.slice(0, -suffix.length);
+        localPartInput = clean;
+        break;
+      }
     }
-    if (clean && clean !== currentLocalPart) {
-      onShowEmails(clean, isPrivate);
+    const domainChanged = Boolean($inboxStore.inbox && domainSuffix !== currentDomain);
+    if (clean && (clean !== currentLocalPart || domainChanged)) {
+      onShowEmails(clean, isPrivate, domainSuffix);
     } else {
-      onShowEmails(undefined, isPrivate);
+      onShowEmails(undefined, isPrivate, domainSuffix);
     }
   }
   let isFetching = $derived(loading || $inboxStore.loadingInbox);
 </script>
 
-<section class="relative rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-10">
+<section class="relative rounded-3xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-10">
   <div class="mx-auto max-w-2xl text-center">
     <div class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
       <span class="relative flex h-2 w-2">
@@ -67,10 +105,10 @@
     </p>
   </div>
 
-  <div class="mt-7 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-slate-950/70 sm:p-5">
+  <div class="mt-7 rounded-2xl border border-slate-200/90 bg-slate-50/90 p-3 dark:border-slate-800 dark:bg-slate-950/70 sm:p-5">
     <form onsubmit={submitOrShow} class="flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center">
       <!-- Editable custom local-part input + domain suffix + copy icon -->
-      <div class="flex min-w-0 flex-1 items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2 shadow-xs focus-within:border-indigo-500 dark:border-slate-700/80 dark:bg-slate-900">
+      <div class="flex min-w-0 flex-1 items-center rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs focus-within:border-indigo-500 dark:border-slate-700/80 dark:bg-slate-900 sm:px-3.5">
         {#if $inboxStore.loadingInbox && !localPartInput}
           <span class="flex-1 py-1 font-mono text-sm animate-pulse text-slate-400 dark:text-slate-500">
             Generating secure address...
@@ -79,16 +117,29 @@
           <input
             type="text"
             bind:value={localPartInput}
-            placeholder="Enter email name (e.g. mani)"
+            placeholder="enter name"
             minlength="3"
             maxlength="64"
             required
             aria-label="Custom email address name"
-            class="min-w-0 flex-1 bg-transparent py-1 font-mono text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 sm:text-base"
+            class="min-w-0 w-full flex-1 bg-transparent py-1 font-mono text-[13px] font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500 sm:text-base"
           />
-          <span class="shrink-0 font-mono text-sm font-medium text-slate-500 dark:text-slate-400 sm:text-base select-none">
-            @{domainSuffix}
-          </span>
+          {#if availableDomains.length > 1}
+            <select
+              aria-label="Email domain"
+              value={domainSuffix}
+              onchange={(e) => inboxStore.setSelectedDomain((e.currentTarget as HTMLSelectElement).value)}
+              class="shrink-0 bg-transparent font-mono text-[13px] font-medium text-slate-600 focus:outline-none dark:bg-slate-900 dark:text-slate-300 sm:text-base cursor-pointer"
+            >
+              {#each availableDomains as d}
+                <option value={d}>@{d}</option>
+              {/each}
+            </select>
+          {:else}
+            <span class="shrink-0 font-mono text-[13px] font-medium text-slate-500 dark:text-slate-400 sm:text-base select-none">
+              @{domainSuffix}
+            </span>
+          {/if}
         {/if}
 
         <button
@@ -97,13 +148,13 @@
           disabled={!$inboxStore.inbox || $inboxStore.loadingInbox}
           title="Copy email address"
           aria-label="Copy email address"
-          class="ml-2 shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 {copied
+          class="ml-1.5 sm:ml-2 shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 {copied
             ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
             : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'}"
         >
           {#if copied}
             <span class="material-symbols-rounded text-[16px]" aria-hidden="true">check</span>
-            <span>Copied</span>
+            <span class="hidden sm:inline">Copied</span>
           {:else}
             <span class="material-symbols-rounded text-[17px]" aria-hidden="true">content_copy</span>
           {/if}
@@ -167,6 +218,28 @@
               >
                 New Random Address
               </button>
+              <button
+                type="button"
+                onclick={() => {
+                  showMenu = false;
+                  showUnlock = !showUnlock;
+                }}
+                class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Unlock with Token
+              </button>
+              {#if $inboxStore.inbox?.isPrivate && $inboxStore.accessToken}
+                <button
+                  type="button"
+                  onclick={() => {
+                    showMenu = false;
+                    void copyAccessToken();
+                  }}
+                  class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-500/10 cursor-pointer"
+                >
+                  {tokenCopied ? 'Token Copied' : 'Copy Access Token'}
+                </button>
+              {/if}
               <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
               <button
                 type="button"
@@ -183,6 +256,39 @@
         </div>
       </div>
     </form>
+
+    {#if showUnlock}
+      <form onsubmit={handleUnlock} class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input
+          type="text"
+          bind:value={unlockTokenInput}
+          placeholder="Paste private access token..."
+          minlength="16"
+          required
+          aria-label="Private access token"
+          class="min-w-0 w-full flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+        />
+        <div class="flex items-center justify-end gap-2">
+          <button
+            type="submit"
+            disabled={isFetching}
+            class="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            Unlock
+          </button>
+          <button
+            type="button"
+            onclick={() => {
+              showUnlock = false;
+              unlockTokenInput = '';
+            }}
+            class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    {/if}
 
     {#if $inboxStore.error}
       <p class="mt-3 text-center text-xs font-medium text-red-600 dark:text-red-400">
@@ -205,6 +311,29 @@
         </span>
         <span>Private Access Token</span>
       </label>
+
+      {#if $inboxStore.inbox?.isPrivate && $inboxStore.accessToken}
+        <button
+          type="button"
+          onclick={copyAccessToken}
+          title="Copy your Private Access Token to open this inbox on another browser or device"
+          class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25 transition-colors cursor-pointer"
+        >
+          <span class="material-symbols-rounded text-[14px]" aria-hidden="true">
+            {tokenCopied ? 'check' : 'key'}
+          </span>
+          <span>{tokenCopied ? 'Token Copied' : 'Copy Token'}</span>
+        </button>
+      {/if}
+
+      <button
+        type="button"
+        onclick={() => (showUnlock = !showUnlock)}
+        class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+      >
+        <span class="material-symbols-rounded text-[14px]" aria-hidden="true">vpn_key</span>
+        <span>Unlock with Token</span>
+      </button>
 
       {#if $inboxStore.inbox && localPartInput.trim().toLowerCase() === currentLocalPart}
         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">

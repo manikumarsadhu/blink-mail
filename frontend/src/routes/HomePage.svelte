@@ -9,6 +9,7 @@
 
   onMount(() => {
     inboxStore.hydrateFromSession();
+    void inboxStore.loadDomains();
 
     const interval = setInterval(() => {
       inboxStore.tickAutoRefresh();
@@ -42,11 +43,11 @@
     }
   });
 
-  async function handleShowEmails(customLocalPart?: string, isPrivate = false) {
+  async function handleShowEmails(customLocalPart?: string, isPrivate = false, domain?: string) {
     loadingShowEmails = true;
     try {
       if (customLocalPart) {
-        const ok = await inboxStore.generateNewInbox(customLocalPart, isPrivate);
+        const ok = await inboxStore.generateNewInbox(customLocalPart, isPrivate, domain);
         if (!ok) return;
       } else if (!$inboxStore.inbox) {
         return;

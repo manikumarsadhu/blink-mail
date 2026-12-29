@@ -12,6 +12,8 @@ interface StoredSession {
 export interface InboxState {
   inbox: InboxInfo | null;
   accessToken: string | null;
+  domains: string[];
+  selectedDomain: string;
   emails: EmailSummary[];
   selectedEmail: EmailDetail | null;
   loadingInbox: boolean;
@@ -25,6 +27,8 @@ export interface InboxState {
 const initialState: InboxState = {
   inbox: null,
   accessToken: null,
+  domains: [],
+  selectedDomain: '',
   emails: [],
   selectedEmail: null,
   loadingInbox: false,
@@ -37,12 +41,12 @@ const initialState: InboxState = {
 
 function loadSession(): StoredSession | null {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredSession;
     if (!parsed.accessToken || !parsed.inbox?.emailAddress) return null;
     if (new Date(parsed.inbox.expiresAt).getTime() <= Date.now()) {
-      sessionStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY);
       return null;
     }
     return parsed;
@@ -54,9 +58,9 @@ function loadSession(): StoredSession | null {
 function saveSession(session: StoredSession | null): void {
   try {
     if (!session) {
-      sessionStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY);
     } else {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     }
   } catch {
     // Ignore storage errors in restricted browsing modes
@@ -78,12 +82,34 @@ function createInboxStore() {
   function hydrateFromSession(): void {
     const saved = loadSession();
     if (!saved) return;
+    const savedDomain = saved.inbox.emailAddress.split('@')[1]?.toLowerCase() ?? '';
     update((s) => ({
       ...s,
       inbox: saved.inbox,
       accessToken: saved.accessToken,
+      selectedDomain: savedDomain || s.selectedDomain,
       error: null,
     }));
+  }
+
+  async function loadDomains(): Promise<void> {
+    try {
+      const { domains, defaultDomain } = await blinkApi.getDomains();
+      update((s) => ({
+        ...s,
+        domains,
+        selectedDomain:
+          s.selectedDomain && domains.includes(s.selectedDomain)
+            ? s.selectedDomain
+            : defaultDomain || domains[0] || '',
+      }));
+    } catch {
+      // Fall back to default domain display when domain list is unavailable
+    }
+  }
+
+  function setSelectedDomain(domain: string): void {
+    update((s) => ({ ...s, selectedDomain: domain }));
   }
 
   async function init(): Promise<void> {
@@ -117,10 +143,15 @@ function createInboxStore() {
     }
   }
 
-  async function generateNewInbox(localPart?: string, isPrivate = false): Promise<boolean> {
+  async function generateNewInbox(
+    localPart?: string,
+    isPrivate = false,
+    domain?: string
+  ): Promise<boolean> {
     update((s) => ({ ...s, loadingInbox: true, error: null }));
     try {
-      const created = await blinkApi.createInbox(localPart, isPrivate);
+      const chosenDomain = domain || get(store).selectedDomain || undefined;
+      const created = await blinkApi.createInbox(localPart, isPrivate, chosenDomain);
       const inbox: InboxInfo = {
         emailAddress: created.emailAddress,
         createdAt: created.createdAt,
@@ -129,10 +160,12 @@ function createInboxStore() {
         ...(created.isPrivate !== undefined ? { isPrivate: created.isPrivate } : {}),
       };
       saveSession({ accessToken: created.accessToken, inbox });
+      const activeDomain = created.emailAddress.split('@')[1]?.toLowerCase() ?? '';
       update((s) => ({
         ...s,
         inbox,
         accessToken: created.accessToken,
+        selectedDomain: activeDomain || s.selectedDomain,
         emails: [],
         selectedEmail: null,
         loadingInbox: false,
@@ -143,6 +176,37 @@ function createInboxStore() {
         ...s,
         loadingInbox: false,
         error: err instanceof Error ? err.message : 'Failed to create temporary inbox.',
+      }));
+      return false;
+    }
+  }
+
+  async function unlockWithToken(rawToken: string): Promise<boolean> {
+    const token = rawToken.trim();
+    if (token.length < 16) {
+      update((s) => ({ ...s, error: 'Please enter a valid access token.' }));
+      return false;
+    }
+
+    update((s) => ({ ...s, loadingInbox: true, error: null }));
+    try {
+      const inbox = await blinkApi.getInbox(token);
+      saveSession({ accessToken: token, inbox });
+      update((s) => ({
+        ...s,
+        inbox,
+        accessToken: token,
+        emails: [],
+        selectedEmail: null,
+        loadingInbox: false,
+      }));
+      await refreshEmails();
+      return true;
+    } catch (err) {
+      update((s) => ({
+        ...s,
+        loadingInbox: false,
+        error: err instanceof Error ? err.message : 'Invalid or expired access token.',
       }));
       return false;
     }
@@ -322,8 +386,11 @@ function createInboxStore() {
   return {
     subscribe,
     hydrateFromSession,
+    loadDomains,
+    setSelectedDomain,
     init,
     generateNewInbox,
+    unlockWithToken,
     deleteCurrentInbox,
     refreshEmails,
     openEmail,

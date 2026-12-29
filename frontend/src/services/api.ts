@@ -47,13 +47,19 @@ async function request<T>(
 }
 
 export const blinkApi = {
-  createInbox(localPart?: string, isPrivate = false): Promise<CreatedInbox> {
+  getDomains(): Promise<{ domains: string[]; defaultDomain: string }> {
+    return request<{ domains: string[]; defaultDomain: string }>('/inboxes/domains');
+  },
+
+  createInbox(localPart?: string, isPrivate = false, domain?: string): Promise<CreatedInbox> {
     const clean = localPart?.trim();
+    const cleanDomain = domain?.trim().toLowerCase().replace(/^@/, '');
     return request<CreatedInbox>('/inboxes', {
       method: 'POST',
       body: JSON.stringify({
         ...(clean ? { localPart: clean } : {}),
         isPrivate,
+        ...(cleanDomain ? { domain: cleanDomain } : {}),
       }),
     });
   },

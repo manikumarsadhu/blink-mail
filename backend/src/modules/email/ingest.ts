@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import { env } from '../../config/env.js';
 import { db } from '../../database/index.js';
 import { attachments, blockedSenders, emails, inboxes } from '../../database/schema.js';
@@ -10,7 +10,7 @@ import { parseRawMimeEmail } from './parser.js';
 
 export interface IngestResult {
   status: 'accepted' | 'rejected';
-  httpStatus: 201 | 403 | 404 | 410;
+  httpStatus: 201 | 403 | 404 | 410 | 429;
   reason?: string;
   emailId?: string;
 }
@@ -65,6 +65,24 @@ export async function ingestIncomingEmail(params: {
     inbox = newInbox;
   } else if (inbox.status !== 'active' || inbox.expiresAt.getTime() <= Date.now()) {
     return { status: 'rejected', httpStatus: 410, reason: 'Recipient inbox has expired' };
+  }
+
+  const [emailCountRow] = await db
+    .select({ value: count() })
+    .from(emails)
+    .where(eq(emails.inboxId, inbox.id));
+  if (Number(emailCountRow?.value ?? 0) >= env.MAX_EMAILS_PER_INBOX) {
+    return { status: 'rejected', httpStatus: 429, reason: 'Inbox message limit reached' };
+  }
+
+  const [attBytesRow] = await db
+    .select({ total: sql<number>`coalesce(sum(${attachments.fileSize}), 0)` })
+    .from(attachments)
+    .innerJoin(emails, eq(attachments.emailId, emails.id))
+    .where(eq(emails.inboxId, inbox.id));
+  const usedBytes = Number(attBytesRow?.total ?? 0);
+  if (usedBytes + params.rawBuffer.byteLength > env.MAX_INBOX_STORAGE_BYTES) {
+    return { status: 'rejected', httpStatus: 429, reason: 'Inbox storage limit reached' };
   }
 
   const parsed = await parseRawMimeEmail(params.rawBuffer, envelopeSender);

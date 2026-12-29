@@ -21,7 +21,7 @@
   let sanitized = $derived(
     email.htmlBody ? sanitizeEmailHtml(email.htmlBody, allowRemoteImages) : null
   );
-  let srcDoc = $derived(sanitized ? buildSandboxedSrcDoc(sanitized.html) : '');
+  let srcDoc = $derived(sanitized ? buildSandboxedSrcDoc(sanitized.html, allowRemoteImages) : '');
 
   async function handleDownload(attachmentId: string, filename: string) {
     const token = $inboxStore.accessToken;

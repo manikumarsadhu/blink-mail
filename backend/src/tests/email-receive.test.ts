@@ -238,4 +238,24 @@ describe('Email Receive Pipeline Integration', () => {
     const listJson = (await listRes.json()) as { data: { emails: unknown[] } };
     expect(listJson.data.emails).toHaveLength(1);
   });
+
+  it('rejects incoming email when per-inbox message cap is reached', async () => {
+    const { env } = await import('../config/env.js');
+    const prevMax = env.MAX_EMAILS_PER_INBOX;
+    env.MAX_EMAILS_PER_INBOX = 1;
+    try {
+      const rawBuf = Buffer.from(
+        'From: ok@example.com\r\nTo: lazyopen99@blinkmail.com\r\nSubject: Over cap\r\n\r\nHello',
+        'utf8'
+      );
+      const res = await app.request('/api/internal/email/receive', {
+        method: 'POST',
+        headers: buildSignedHeaders('ok@example.com', 'lazyopen99@blinkmail.com', rawBuf),
+        body: rawBuf,
+      });
+      expect(res.status).toBe(429);
+    } finally {
+      env.MAX_EMAILS_PER_INBOX = prevMax;
+    }
+  });
 });
