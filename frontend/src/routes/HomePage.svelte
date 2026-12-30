@@ -114,8 +114,35 @@
     </h2>
     <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
       SadhuGmail gives you an instant temporary email address on <span class="font-mono text-slate-800 dark:text-slate-200">@sadhugmail.com</span> with zero sign-up.
-      Use it to receive verification codes, trial sign-ups, or downloads without exposing your primary inbox to spam, data brokers, or phishing.
+      Use it as an OTP inbox for verification codes, trial sign-ups, or downloads without exposing your primary inbox to spam, data brokers, or phishing.
       Every message arrives in seconds, renders safely with tracking pixels blocked, and automatically expires after 24 hours.
     </p>
+
+    <div class="mt-6 grid gap-4 border-t border-slate-100 pt-5 dark:border-slate-800 sm:grid-cols-3">
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          1. Pick or Generate Address
+        </h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          Enter any custom username or generate a random disposable email address in one click.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          2. Receive OTPs &amp; Links
+        </h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          Watch incoming verification emails arrive live with one-click OTP code copy and highlighted confirmation links.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          3. Stay Private or Auto-Purge
+        </h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          Lock any inbox with a Private Access Token across devices, or let it auto-delete cleanly after 24 hours.
+        </p>
+      </div>
+    </div>
   </section>
 </div>
