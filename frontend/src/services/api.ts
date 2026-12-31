@@ -196,4 +196,20 @@ export const blinkApi = {
     a.remove();
     URL.revokeObjectURL(url);
   },
+
+  askAssistant(payload: {
+    message: string;
+    history?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    context?: {
+      route?: string;
+      lastError?: string;
+      hasInbox?: boolean;
+      isPrivate?: boolean;
+    };
+  }): Promise<{ reply: string; source: 'builtin' | 'ai' }> {
+    return request<{ reply: string; source: 'builtin' | 'ai' }>('/assistant', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
 };

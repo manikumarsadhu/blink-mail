@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import Header from '../components/Header.svelte';
   import Footer from '../components/Footer.svelte';
+  import AssistantWidget from '../components/AssistantWidget.svelte';
 
   let { children }: { children: Snippet } = $props();
 </script>
@@ -18,4 +19,5 @@
     {@render children()}
   </main>
   <Footer />
+  <AssistantWidget />
 </div>

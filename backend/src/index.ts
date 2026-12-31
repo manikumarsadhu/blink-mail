@@ -5,6 +5,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { env } from './config/env.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import { createAdminRoutes } from './modules/admin/routes.js';
+import { createAssistantRoutes } from './modules/assistant/routes.js';
 import { createAttachmentRoutes } from './modules/attachments/routes.js';
 import { createContactRoutes } from './modules/contact/routes.js';
 import { createDomainRoutes, type DnsResolver } from './modules/domains/routes.js';
@@ -48,6 +49,7 @@ export function createApp(options?: {
     app.use('/api/domains', createRateLimiter({ windowMs: 60_000, max: 20 }));
     app.use('/api/domains/*', createRateLimiter({ windowMs: 60_000, max: 40 }));
     app.use('/api/contact', createRateLimiter({ windowMs: 60_000, max: 10 }));
+    app.use('/api/assistant', createRateLimiter({ windowMs: 60_000, max: 20 }));
   }
 
   app.onError((err, c) => {
@@ -72,6 +74,7 @@ export function createApp(options?: {
   app.route('/api/inboxes/me/emails', createEmailRoutes(storage));
   app.route('/api/inboxes/me/attachments', createAttachmentRoutes(storage));
   app.route('/api/contact', createContactRoutes());
+  app.route('/api/assistant', createAssistantRoutes());
   app.route('/api/internal/email', createInternalEmailRoutes(storage, options));
   app.route('/api/admin', createAdminRoutes(storage));
 

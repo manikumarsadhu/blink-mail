@@ -46,6 +46,8 @@ const envSchema = z
     TOKEN_PEPPER: z.string().min(16).default(DEV_DEFAULT_SECRETS.TOKEN_PEPPER),
     ADMIN_TOKEN: z.string().min(12).default(DEV_DEFAULT_SECRETS.ADMIN_TOKEN),
     CLEANUP_INTERVAL_MINUTES: z.coerce.number().int().min(1).default(15),
+    GEMINI_API_KEY: z.string().trim().optional(),
+    GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
   })
   .superRefine((val, ctx) => {
     if (val.NODE_ENV !== 'production') return;
