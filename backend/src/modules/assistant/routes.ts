@@ -149,7 +149,12 @@ async function askGemini(
     signal: AbortSignal.timeout(12_000),
   });
 
-  if (!res.ok) return null;
+  if (!res.ok) {
+    if (env.NODE_ENV !== 'test') {
+      console.warn(`Gemini assistant API returned ${res.status}`);
+    }
+    return null;
+  }
   const data = (await res.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
