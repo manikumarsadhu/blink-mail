@@ -1,11 +1,12 @@
 import crypto from 'node:crypto';
 import { Hono } from 'hono';
-import { eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { db } from '../../database/index.js';
-import { adminSettings, attachments, emails, inboxes } from '../../database/schema.js';
+import { adminSettings, attachments, customDomains, emails, inboxes } from '../../database/schema.js';
 import { env } from '../../config/env.js';
 import { requireInboxAuth, type AuthenticatedInbox } from '../../middleware/auth.js';
 import {
+  constantTimeEqual,
   generateAccessToken,
   generatePublicAccessToken,
   generateRandomLocalPart,
@@ -43,17 +44,57 @@ async function getInboxLifetimeHours(): Promise<number> {
   return env.INBOX_LIFETIME_HOURS;
 }
 
-function getAvailableDomains(): string[] {
+function getSystemDomains(): string[] {
   return Array.from(
     new Set([env.EMAIL_DOMAIN.toLowerCase(), ...env.ALLOWED_DOMAINS].filter(Boolean))
   );
 }
 
+async function getAvailableDomains(domainToken?: string): Promise<{
+  domains: string[];
+  privateDomains: Set<string>;
+}> {
+  const systemDomains = getSystemDomains();
+  const cleanToken = (domainToken ?? '').trim();
+  const tokenHash = cleanToken.length >= 16 ? hashAccessToken(cleanToken) : null;
+
+  const customRows = await db
+    .select({
+      domain: customDomains.domain,
+      isPrivate: customDomains.isPrivate,
+      ownerTokenHash: customDomains.ownerTokenHash,
+    })
+    .from(customDomains)
+    .where(
+      tokenHash
+        ? and(
+            eq(customDomains.status, 'verified'),
+            or(eq(customDomains.isPrivate, false), eq(customDomains.ownerTokenHash, tokenHash))
+          )
+        : and(eq(customDomains.status, 'verified'), eq(customDomains.isPrivate, false))
+    );
+
+  const privateDomains = new Set<string>();
+  const customList: string[] = [];
+  for (const row of customRows) {
+    customList.push(row.domain);
+    if (row.isPrivate && tokenHash && constantTimeEqual(row.ownerTokenHash, tokenHash)) {
+      privateDomains.add(row.domain);
+    }
+  }
+
+  return {
+    domains: Array.from(new Set([...systemDomains, ...customList])),
+    privateDomains,
+  };
+}
+
 export function createInboxRoutes(storage: StorageProvider) {
   const router = new Hono<{ Variables: { inbox: AuthenticatedInbox } }>();
 
-  router.get('/domains', (c) => {
-    const domains = getAvailableDomains();
+  router.get('/domains', async (c) => {
+    const domainToken = c.req.header('x-domain-token');
+    const { domains } = await getAvailableDomains(domainToken);
     return c.json({
       success: true,
       data: {
@@ -66,7 +107,8 @@ export function createInboxRoutes(storage: StorageProvider) {
   router.post('/', async (c) => {
     const reserved = await getReservedLocalParts();
     const lifetimeHours = await getInboxLifetimeHours();
-    const availableDomains = getAvailableDomains();
+    const domainToken = c.req.header('x-domain-token');
+    const { domains: availableDomains, privateDomains } = await getAvailableDomains(domainToken);
     const defaultDomain = availableDomains[0] ?? env.EMAIL_DOMAIN.toLowerCase();
 
     const body = (await c.req.json().catch(() => null)) as {
@@ -76,16 +118,17 @@ export function createInboxRoutes(storage: StorageProvider) {
     } | null;
     const requestedLocalPart =
       typeof body?.localPart === 'string' ? body.localPart.trim().toLowerCase() : '';
-    const isPrivate = body?.isPrivate === true;
     const requestedDomain =
       typeof body?.domain === 'string'
         ? body.domain.trim().toLowerCase().replace(/^@/, '')
         : '';
 
     if (requestedDomain && !availableDomains.includes(requestedDomain)) {
-      return c.json({ success: false, error: 'Unsupported email domain.' }, 400);
+      return c.json({ success: false, error: 'Unsupported or unauthorized email domain.' }, 400);
     }
     const domain = requestedDomain || defaultDomain;
+    const isPrivateDomain = privateDomains.has(domain);
+    const isPrivate = isPrivateDomain ? true : body?.isPrivate === true;
 
     let emailAddress = '';
 
@@ -114,7 +157,7 @@ export function createInboxRoutes(storage: StorageProvider) {
       const existingRow = existing[0];
       if (existingRow) {
         if (existingRow.status === 'active' && existingRow.expiresAt.getTime() > Date.now()) {
-          if (existingRow.isPrivate) {
+          if (existingRow.isPrivate || isPrivateDomain) {
             return c.json(
               {
                 success: false,

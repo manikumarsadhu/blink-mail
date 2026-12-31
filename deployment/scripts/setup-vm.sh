@@ -43,9 +43,10 @@ mkdir -p /opt/blinkmail /var/lib/blinkmail/storage /var/lib/blinkmail/backups /e
 chown -R blinkmail:blinkmail /opt/blinkmail /var/lib/blinkmail /etc/blinkmail
 chmod 750 /var/lib/blinkmail /etc/blinkmail
 
-# Configure UFW firewall (SSH, HTTP, HTTPS only; port 3000 stays localhost-only)
+# Configure UFW firewall (SSH, SMTP, HTTP, HTTPS; port 3000 stays localhost-only)
 echo "[setup] Configuring UFW firewall..."
 ufw allow OpenSSH
+ufw allow 25/tcp
 ufw allow 80/tcp
 ufw allow 443/tcp
 ufw --force enable

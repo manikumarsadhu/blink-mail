@@ -94,3 +94,24 @@ export const contactMessages = sqliteTable(
   },
   (table) => [index('contact_messages_created_at_idx').on(table.createdAt)]
 );
+
+export const customDomains = sqliteTable(
+  'custom_domains',
+  {
+    id: text('id').primaryKey(),
+    domain: text('domain').notNull(),
+    ownerTokenHash: text('owner_token_hash').notNull(),
+    verificationToken: text('verification_token').notNull(),
+    status: text('status', { enum: ['pending', 'verified'] })
+      .notNull()
+      .default('pending'),
+    isPrivate: integer('is_private', { mode: 'boolean' }).notNull().default(true),
+    verifiedAt: integer('verified_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    uniqueIndex('custom_domains_domain_uidx').on(table.domain),
+    index('custom_domains_owner_idx').on(table.ownerTokenHash),
+    index('custom_domains_status_idx').on(table.status),
+  ]
+);

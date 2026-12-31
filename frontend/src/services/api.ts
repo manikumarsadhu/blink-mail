@@ -7,6 +7,42 @@ import type {
 } from '../../../shared/types/index.js';
 
 const API_BASE = '/api';
+const DOMAIN_TOKEN_KEY = 'blinkmail_domain_token_v1';
+
+export function getStoredDomainToken(): string | null {
+  try {
+    return localStorage.getItem(DOMAIN_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredDomainToken(token: string | null): void {
+  try {
+    if (!token) {
+      localStorage.removeItem(DOMAIN_TOKEN_KEY);
+    } else {
+      localStorage.setItem(DOMAIN_TOKEN_KEY, token);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export interface CustomDomainDnsRecords {
+  domain: string;
+  txt: { type: string; host: string; value: string };
+  mx: { type: string; host: string; priority: number; value: string };
+}
+
+export interface CustomDomainItem {
+  domain: string;
+  status: 'pending' | 'verified';
+  isPrivate: boolean;
+  verifiedAt: string | null;
+  createdAt: string;
+  dnsRecords: CustomDomainDnsRecords;
+}
 
 export class ApiError extends Error {
   constructor(
@@ -26,6 +62,10 @@ async function request<T>(
   const headers = new Headers(options.headers);
   if (token) {
     headers.set('X-Inbox-Token', token);
+  }
+  const domainToken = getStoredDomainToken();
+  if (domainToken && !headers.has('X-Domain-Token')) {
+    headers.set('X-Domain-Token', domainToken);
   }
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -49,6 +89,40 @@ async function request<T>(
 export const blinkApi = {
   getDomains(): Promise<{ domains: string[]; defaultDomain: string }> {
     return request<{ domains: string[]; defaultDomain: string }>('/inboxes/domains');
+  },
+
+  listCustomDomains(): Promise<{ domains: CustomDomainItem[] }> {
+    return request<{ domains: CustomDomainItem[] }>('/domains');
+  },
+
+  addCustomDomain(
+    domain: string,
+    isPrivate = true
+  ): Promise<{
+    domain: string;
+    status: 'pending' | 'verified';
+    isPrivate: boolean;
+    domainToken?: string;
+    dnsRecords: CustomDomainDnsRecords;
+  }> {
+    return request('/domains', {
+      method: 'POST',
+      body: JSON.stringify({ domain, isPrivate }),
+    });
+  },
+
+  verifyCustomDomain(
+    domain: string
+  ): Promise<{ domain: string; status: 'verified'; isPrivate: boolean; verifiedAt: string }> {
+    return request(`/domains/${encodeURIComponent(domain)}/verify`, {
+      method: 'POST',
+    });
+  },
+
+  deleteCustomDomain(domain: string): Promise<{ deleted: boolean }> {
+    return request(`/domains/${encodeURIComponent(domain)}`, {
+      method: 'DELETE',
+    });
   },
 
   createInbox(localPart?: string, isPrivate = false, domain?: string): Promise<CreatedInbox> {

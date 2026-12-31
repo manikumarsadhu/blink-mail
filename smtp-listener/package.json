@@ -1,0 +1,20 @@
+{
+  "name": "@blinkmail/smtp-listener",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "smtp-server": "^3.23.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.5",
+    "@types/smtp-server": "^3.5.13",
+    "typescript": "^5.8.2"
+  }
+}

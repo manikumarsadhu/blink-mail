@@ -15,6 +15,7 @@ const envSchema = z
     HOST: z.string().default('127.0.0.1'),
     FRONTEND_ORIGIN: z.string().default('http://localhost:5173'),
     EMAIL_DOMAIN: z.string().min(1).default('blinkmail.com'),
+    MX_HOSTNAME: z.string().min(1).default('mx.sadhugmail.com'),
     ALLOWED_DOMAINS: z
       .string()
       .default('blinkmail.com')

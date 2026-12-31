@@ -7,6 +7,7 @@ import { createRateLimiter } from './middleware/rateLimit.js';
 import { createAdminRoutes } from './modules/admin/routes.js';
 import { createAttachmentRoutes } from './modules/attachments/routes.js';
 import { createContactRoutes } from './modules/contact/routes.js';
+import { createDomainRoutes, type DnsResolver } from './modules/domains/routes.js';
 import { createInternalEmailRoutes } from './modules/email/internalRoutes.js';
 import { createEmailRoutes } from './modules/email/routes.js';
 import { createInboxRoutes } from './modules/inbox/routes.js';
@@ -16,6 +17,7 @@ import { LocalDiskStorageProvider, type StorageProvider } from './modules/storag
 export function createApp(options?: {
   storage?: StorageProvider;
   disableRateLimit?: boolean;
+  dnsResolver?: DnsResolver;
 }) {
   const storage = options?.storage ?? new LocalDiskStorageProvider(env.BLINKMAIL_STORAGE_PATH);
   const app = new Hono();
@@ -26,7 +28,7 @@ export function createApp(options?: {
     cors({
       origin: env.FRONTEND_ORIGIN,
       allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['Content-Type', 'Authorization', 'X-Inbox-Token'],
+      allowHeaders: ['Content-Type', 'Authorization', 'X-Inbox-Token', 'X-Domain-Token'],
     })
   );
 
@@ -43,6 +45,8 @@ export function createApp(options?: {
   if (!options?.disableRateLimit) {
     app.use('/api/inboxes', createRateLimiter({ windowMs: 60_000, max: 30 }));
     app.use('/api/inboxes/*', createRateLimiter({ windowMs: 60_000, max: 120 }));
+    app.use('/api/domains', createRateLimiter({ windowMs: 60_000, max: 20 }));
+    app.use('/api/domains/*', createRateLimiter({ windowMs: 60_000, max: 40 }));
     app.use('/api/contact', createRateLimiter({ windowMs: 60_000, max: 10 }));
   }
 
@@ -64,6 +68,7 @@ export function createApp(options?: {
   });
 
   app.route('/api/inboxes', createInboxRoutes(storage));
+  app.route('/api/domains', createDomainRoutes(options));
   app.route('/api/inboxes/me/emails', createEmailRoutes(storage));
   app.route('/api/inboxes/me/attachments', createAttachmentRoutes(storage));
   app.route('/api/contact', createContactRoutes());

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { inboxStore } from '../stores/inbox.js';
+  import CustomDomainModal from './CustomDomainModal.svelte';
 
   let {
     onShowEmails,
@@ -13,6 +14,7 @@
   let tokenCopied = $state(false);
   let showMenu = $state(false);
   let showUnlock = $state(false);
+  let showCustomDomains = $state(false);
   let unlockTokenInput = $state('');
   let localPartInput = $state('');
   let isPrivate = $state(false);
@@ -228,6 +230,16 @@
               >
                 Unlock with Token
               </button>
+              <button
+                type="button"
+                onclick={() => {
+                  showMenu = false;
+                  showCustomDomains = true;
+                }}
+                class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Custom Domains
+              </button>
               {#if $inboxStore.inbox?.isPrivate && $inboxStore.accessToken}
                 <button
                   type="button"
@@ -353,4 +365,6 @@
         : 'Open mode (default): receives mail before opening, anyone with the name can view it.'}
     </p>
   </div>
+
+  <CustomDomainModal open={showCustomDomains} onClose={() => (showCustomDomains = false)} />
 </section>

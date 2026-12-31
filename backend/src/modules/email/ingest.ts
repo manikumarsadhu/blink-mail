@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
-import { count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, sql } from 'drizzle-orm';
 import { env } from '../../config/env.js';
 import { db } from '../../database/index.js';
-import { attachments, blockedSenders, emails, inboxes } from '../../database/schema.js';
+import { attachments, blockedSenders, customDomains, emails, inboxes } from '../../database/schema.js';
 import { generatePublicAccessToken, hashAccessToken } from '../../utils/crypto.js';
 import type { StorageProvider } from '../storage/index.js';
 import { emitNewEmail } from './events.js';
@@ -49,6 +49,29 @@ export async function ingestIncomingEmail(params: {
   let inbox = inboxRows[0];
 
   if (!inbox) {
+    const atIdx = recipient.lastIndexOf('@');
+    const recipientDomain = atIdx > 0 ? recipient.slice(atIdx + 1).toLowerCase() : '';
+    if (recipientDomain) {
+      const privateDomain = await db
+        .select({ id: customDomains.id })
+        .from(customDomains)
+        .where(
+          and(
+            eq(customDomains.domain, recipientDomain),
+            eq(customDomains.status, 'verified'),
+            eq(customDomains.isPrivate, true)
+          )
+        )
+        .limit(1);
+      if (privateDomain.length > 0) {
+        return {
+          status: 'rejected',
+          httpStatus: 404,
+          reason: 'Inbox does not exist on private domain',
+        };
+      }
+    }
+
     const createdAt = new Date();
     const expiresAt = new Date(createdAt.getTime() + env.INBOX_LIFETIME_HOURS * 3600 * 1000);
     const publicToken = generatePublicAccessToken(recipient);

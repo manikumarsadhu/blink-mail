@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { eq } from 'drizzle-orm';
 import { env } from '../../config/env.js';
 import { db } from '../../database/index.js';
-import { adminSettings } from '../../database/schema.js';
+import { adminSettings, customDomains } from '../../database/schema.js';
 import { createRateLimiter } from '../../middleware/rateLimit.js';
 import { constantTimeEqual } from '../../utils/crypto.js';
 import type { StorageProvider } from '../storage/index.js';
@@ -25,6 +25,13 @@ async function getAllowedDomains(): Promise<Set<string>> {
       if (clean) allowed.add(clean);
     }
   }
+  const verifiedCustom = await db
+    .select({ domain: customDomains.domain })
+    .from(customDomains)
+    .where(eq(customDomains.status, 'verified'));
+  for (const custom of verifiedCustom) {
+    allowed.add(custom.domain.toLowerCase());
+  }
   return allowed;
 }
 
@@ -39,6 +46,19 @@ export function createInternalEmailRoutes(
   if (!options?.disableRateLimit) {
     router.use('*', createRateLimiter({ windowMs: 60_000, max: 300 }));
   }
+
+  router.get('/domains/check', async (c) => {
+    const secret = c.req.header('x-internal-secret')?.trim() ?? '';
+    if (!secret || !constantTimeEqual(secret, env.INTERNAL_HMAC_SECRET)) {
+      return c.json({ success: false, error: 'Unauthorized' }, 401);
+    }
+    const domain = (c.req.query('domain') ?? '').trim().toLowerCase();
+    if (!domain) {
+      return c.json({ success: true, data: { allowed: false } });
+    }
+    const allowedDomains = await getAllowedDomains();
+    return c.json({ success: true, data: { allowed: allowedDomains.has(domain) } });
+  });
 
   router.post('/receive', async (c) => {
     const sender = c.req.header('x-blinkmail-from')?.trim();

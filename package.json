@@ -7,14 +7,15 @@
     "frontend",
     "backend",
     "email-worker",
+    "smtp-listener",
     "shared"
   ],
   "scripts": {
     "dev:backend": "npm --workspace=backend run dev",
     "dev:frontend": "npm --workspace=frontend run dev",
-    "build": "npm --workspace=shared run typecheck && npm --workspace=backend run build && npm --workspace=frontend run build",
+    "build": "npm --workspace=shared run typecheck && npm --workspace=backend run build && npm --workspace=frontend run build && npm --workspace=smtp-listener run build",
     "test": "npm --workspace=backend run test && npm --workspace=frontend run test",
-    "typecheck": "npm --workspace=shared run typecheck && npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck && npm --workspace=email-worker run typecheck"
+    "typecheck": "npm --workspace=shared run typecheck && npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck && npm --workspace=email-worker run typecheck && npm --workspace=smtp-listener run typecheck"
   },
   "engines": {
     "node": ">=20.0.0"
