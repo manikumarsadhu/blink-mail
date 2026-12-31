@@ -14,6 +14,14 @@
   }
 }
 
+@font-face {
+  font-family: "Material Symbols Rounded";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: block;
+  src: url("/fonts/material-symbols-rounded.woff2") format("woff2");
+}
+
 .material-symbols-rounded {
   font-family: "Material Symbols Rounded";
   font-weight: 500;

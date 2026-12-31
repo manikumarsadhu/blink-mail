@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sadhugmail-shell-v1';
-const SHELL_URLS = ['/', '/favicon.svg', '/manifest.webmanifest'];
+const CACHE_NAME = 'sadhugmail-shell-v2';
+const SHELL_URLS = ['/', '/favicon.svg', '/manifest.webmanifest', '/fonts/material-symbols-rounded.woff2'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
