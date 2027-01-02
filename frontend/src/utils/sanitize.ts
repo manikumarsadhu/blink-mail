@@ -95,6 +95,8 @@ export function buildSandboxedSrcDoc(sanitizedHtml: string, allowRemoteImages = 
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="${csp}" />
     <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body { max-width: 100%; }
       body {
         margin: 0;
         padding: 16px;
@@ -104,6 +106,7 @@ export function buildSandboxedSrcDoc(sanitizedHtml: string, allowRemoteImages = 
         color: #0f172a;
         word-break: break-word;
       }
+      table { max-width: 100% !important; }
       img { max-width: 100%; height: auto; }
       pre, code { white-space: pre-wrap; word-break: break-all; }
       a { color: #2563eb; }
