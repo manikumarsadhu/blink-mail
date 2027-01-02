@@ -50,7 +50,22 @@ export function createApp(options?: {
     app.use('/api/domains/*', createRateLimiter({ windowMs: 60_000, max: 40 }));
     app.use('/api/contact', createRateLimiter({ windowMs: 60_000, max: 10 }));
     app.use('/api/assistant', createRateLimiter({ windowMs: 60_000, max: 20 }));
+    app.use('/api/admin/*', createRateLimiter({ windowMs: 60_000, max: 30 }));
   }
+
+  // Prevent browser/proxy caching of private inbox and admin responses
+  app.use('/api/inboxes/*', async (c, next) => {
+    await next();
+    if (!c.res.headers.has('Cache-Control')) {
+      c.res.headers.set('Cache-Control', 'no-store');
+    }
+  });
+  app.use('/api/admin/*', async (c, next) => {
+    await next();
+    if (!c.res.headers.has('Cache-Control')) {
+      c.res.headers.set('Cache-Control', 'no-store');
+    }
+  });
 
   app.onError((err, c) => {
     console.error('Unhandled API error:', err instanceof Error ? err.message : 'Unknown error');

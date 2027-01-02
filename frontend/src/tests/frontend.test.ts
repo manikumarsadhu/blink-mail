@@ -37,8 +37,14 @@ describe('sanitizeEmailHtml', () => {
     expect(allowed.html).toContain('https://tracker.test/pixel.png');
 
     const inlineImg = '<p>Photo <img src="data:image/png;base64,AAAA" alt="photo" /></p>';
-    expect(sanitizeEmailHtml(inlineImg, false).blockedRemoteImages).toBe(1);
-    expect(sanitizeEmailHtml(inlineImg, true).html).toContain('data:image/png;base64,AAAA');
+    expect(sanitizeEmailHtml(inlineImg, false).blockedRemoteImages).toBe(0);
+    expect(sanitizeEmailHtml(inlineImg, false).html).toContain('data:image/png;base64,AAAA');
+
+    const cssTracker = '<div style="background: url(https://tracker.test/bg.png)">Hi</div>';
+    const cssBlocked = sanitizeEmailHtml(cssTracker, false);
+    expect(cssBlocked.blockedRemoteImages).toBe(1);
+    expect(cssBlocked.html).not.toContain('https://tracker.test/bg.png');
+    expect(buildSandboxedSrcDoc('<p>ok</p>', false)).toContain('img-src data:');
   });
 });
 
@@ -263,7 +269,7 @@ describe('extractOtp', () => {
     expect(sanitized.html).toContain('class="blink-verify-link"');
 
     const blockedDoc = buildSandboxedSrcDoc(sanitized.html, false);
-    expect(blockedDoc).toContain("img-src 'none'");
+    expect(blockedDoc).toContain("img-src data:");
     expect(blockedDoc).toContain("font-src 'none'");
 
     const allowedDoc = buildSandboxedSrcDoc(sanitized.html, true);

@@ -7,6 +7,8 @@ export interface SanitizeResult {
 }
 
 const ALLOWED_PROTOCOLS = /^(https?:|mailto:)/i;
+const SAFE_INLINE_DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp);base64,/i;
+const CSS_URL_PATTERN = /url\(\s*(['"]?)(.*?)\1\s*\)/gi;
 
 /**
  * Sanitizes untrusted HTML email bodies.
@@ -40,8 +42,10 @@ export function sanitizeEmailHtml(
 
     if (node.tagName === 'IMG') {
       const src = (node.getAttribute('src') ?? '').trim();
-      const isImageSrc = /^https?:/i.test(src) || src.startsWith('//') || /^data:/i.test(src);
-      if (isImageSrc && !allowRemoteImages) {
+      const isSafeInline = SAFE_INLINE_DATA_IMAGE.test(src);
+      const isRemoteOrUnsafeSrc =
+        !isSafeInline && (/^https?:/i.test(src) || src.startsWith('//') || /^data:/i.test(src));
+      if (isRemoteOrUnsafeSrc && !allowRemoteImages) {
         blockedRemoteImages += 1;
         node.removeAttribute('src');
         node.setAttribute('alt', node.getAttribute('alt') || '[Image hidden]');
@@ -49,6 +53,20 @@ export function sanitizeEmailHtml(
           'style',
           'display:inline-block;padding:4px 8px;border:1px dashed #cbd5e1;color:#64748b;font-size:12px;border-radius:4px;'
         );
+      }
+    }
+
+    if (!allowRemoteImages && node.hasAttribute('style')) {
+      const styleVal = node.getAttribute('style') ?? '';
+      if (CSS_URL_PATTERN.test(styleVal)) {
+        CSS_URL_PATTERN.lastIndex = 0;
+        const cleanedStyle = styleVal.replace(CSS_URL_PATTERN, (full, _q, urlVal: string) => {
+          const trimmed = urlVal.trim();
+          if (SAFE_INLINE_DATA_IMAGE.test(trimmed)) return full;
+          blockedRemoteImages += 1;
+          return 'none';
+        });
+        node.setAttribute('style', cleanedStyle);
       }
     }
   });
@@ -68,7 +86,7 @@ export function sanitizeEmailHtml(
  * Wraps sanitized email HTML in a minimal document for sandboxed iframe rendering.
  */
 export function buildSandboxedSrcDoc(sanitizedHtml: string, allowRemoteImages = false): string {
-  const imgSrc = allowRemoteImages ? 'https: http: data:' : "'none'";
+  const imgSrc = allowRemoteImages ? 'https: http: data:' : 'data:';
   const csp = `default-src 'none'; style-src 'unsafe-inline'; img-src ${imgSrc}; font-src 'none'; media-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none';`;
 
   return `<!doctype html>

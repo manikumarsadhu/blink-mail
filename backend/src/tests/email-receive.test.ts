@@ -301,6 +301,7 @@ describe('Email Receive Pipeline Integration', () => {
       headers: { 'X-Inbox-Token': created.data.accessToken },
     });
     expect(detailRes.status).toBe(200);
+    expect(detailRes.headers.get('cache-control')).toBe('no-store');
     const detail = (await detailRes.json()) as {
       data: {
         authDiagnostics: {
