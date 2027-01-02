@@ -109,9 +109,9 @@
   </section>
 
   <section class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/80 sm:p-7">
-    <h2 class="text-base font-bold text-slate-900 dark:text-white">
+    <h1 class="text-lg font-bold text-slate-900 dark:text-white">
       Free Disposable Email for Sign-Ups, OTPs &amp; Privacy
-    </h2>
+    </h1>
     <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
       SadhuGmail gives you an instant temporary email address on <span class="font-mono text-slate-800 dark:text-slate-200">@sadhugmail.com</span> with zero sign-up.
       Use it as an OTP inbox for verification codes, trial sign-ups, or downloads without exposing your primary inbox to spam, data brokers, or phishing.
