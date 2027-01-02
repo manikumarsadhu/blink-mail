@@ -37,7 +37,7 @@
 
   let detectedVariables = $derived.by(() => {
     const found = new Set<string>();
-    const regex = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+    const regex = /\{\{\{?\s*([a-zA-Z0-9_.-]+)\s*\}\}\}?/g;
     let match: RegExpExecArray | null;
     while ((match = regex.exec(htmlInput)) !== null) {
       if (match[1]) found.add(match[1]);
@@ -47,10 +47,16 @@
 
   let renderedHtml = $derived.by(() => {
     if (!htmlInput.trim()) return '';
-    return htmlInput.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (full, name: string) => {
+    let out = htmlInput.replace(/\{\{\{?\s*([a-zA-Z0-9_.-]+)\s*\}\}\}?/g, (full, name: string) => {
       const val = variableValues[name];
       return val !== undefined && val !== '' ? val : full;
     });
+    // Strip Mustache section wrappers {{#var}}...{{/var}} when var has a value
+    out = out.replace(/\{\{\s*[#/]\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (full, name: string) => {
+      const val = variableValues[name];
+      return val !== undefined && val !== '' ? '' : full;
+    });
+    return out;
   });
 
   function isImageVar(name: string): boolean {
