@@ -31,16 +31,25 @@
   let isDragging = $state(false);
   let fileError = $state<string | null>(null);
   let cleanCopied = $state(false);
+  let sourceCopied = $state(false);
 
-  async function copyCleanHtml() {
-    if (!sanitized?.html) return;
+  async function copyWithFeedback(text: string | undefined, setCopied: (v: boolean) => void) {
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(sanitized.html);
-      cleanCopied = true;
-      setTimeout(() => (cleanCopied = false), 2000);
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback ignored if clipboard permission denied
     }
+  }
+
+  function copyCleanHtml() {
+    void copyWithFeedback(sanitized?.html, (v) => (cleanCopied = v));
+  }
+
+  function copySourceHtml() {
+    void copyWithFeedback(htmlInput, (v) => (sourceCopied = v));
   }
 
   const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
@@ -167,11 +176,22 @@
         ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-500/10'
         : 'border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/60'}"
     >
-      <div class="mb-2 flex items-center justify-between text-xs">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span class="font-semibold text-slate-700 dark:text-slate-300">
           HTML Source {loadedFilename ? `(${loadedFilename})` : ''}
         </span>
-        <span class="text-slate-500 dark:text-slate-400">Drag &amp; drop .html file here</span>
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline text-slate-500 dark:text-slate-400">Drag &amp; drop .html file here</span>
+          <button
+            type="button"
+            disabled={!htmlInput.trim()}
+            onclick={copySourceHtml}
+            class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <span class="material-symbols-rounded text-[14px]" aria-hidden="true">{sourceCopied ? 'check' : 'content_copy'}</span>
+            <span>{sourceCopied ? 'Copied' : 'Copy'}</span>
+          </button>
+        </div>
       </div>
       <textarea
         bind:value={htmlInput}
