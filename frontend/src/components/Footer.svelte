@@ -13,7 +13,7 @@
       <span class="font-semibold text-slate-800 dark:text-slate-200">SadhuGmail</span> - Email. Instantly. Privately.
     </p>
     <div class="flex items-center gap-5">
-      <a href="/preview" onclick={(e) => handleNav(e, '/preview')} class="hover:text-slate-900 dark:hover:text-white transition-colors">
+      <a href="/html-to-email" onclick={(e) => handleNav(e, '/html-to-email')} class="hover:text-slate-900 dark:hover:text-white transition-colors">
         HTML to Email Converter
       </a>
       <a href="/privacy" onclick={(e) => handleNav(e, '/privacy')} class="hover:text-slate-900 dark:hover:text-white transition-colors">

@@ -16,6 +16,9 @@ sadhugmail.com {
 		-Server
 	}
 
+	# Redirect legacy /preview route to /html-to-email
+	redir /preview /html-to-email permanent
+
 	# Reverse-proxy API requests to Hono backend
 	handle /api/* {
 		reverse_proxy 127.0.0.1:3000

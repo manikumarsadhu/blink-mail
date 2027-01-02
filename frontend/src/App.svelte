@@ -9,7 +9,7 @@
 </script>
 
 <Layout>
-  {#if $currentRoute === '/preview'}
+  {#if $currentRoute === '/html-to-email'}
     <PreviewPage />
   {:else if $currentRoute === '/privacy'}
     <PrivacyPage />

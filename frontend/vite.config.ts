@@ -15,7 +15,7 @@ function escapeHtml(text: string): string {
 
 function buildNoscriptForRoute(slug: string): string {
   const nav =
-    '<nav><a href="/">Inbox</a> | <a href="/faq">FAQ</a> | <a href="/privacy">Privacy Policy</a> | <a href="/contact">Contact</a></nav>';
+    '<nav><a href="/">Inbox</a> | <a href="/html-to-email">HTML to Email</a> | <a href="/faq">FAQ</a> | <a href="/privacy">Privacy Policy</a> | <a href="/contact">Contact</a></nav>';
 
   if (slug === 'faq') {
     const items = FAQS.map(
@@ -28,7 +28,7 @@ function buildNoscriptForRoute(slug: string): string {
     return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>Privacy Policy - SadhuGmail</h1><p>SadhuGmail is built for privacy-first disposable email without accounts or tracking.</p><ul><li><strong>Open vs. Private Mode:</strong> Private Access Token mode stores only a cryptographic hash of your token on the server.</li><li><strong>24-Hour Auto-Deletion:</strong> Expired or deleted inboxes, raw MIME emails, and attachments are permanently purged from disk and database.</li><li><strong>Minimal Logging:</strong> Request logs record only HTTP method, path, status code, and duration—never bodies, tokens, or email contents.</li></ul>${nav}</main></noscript>`;
   }
 
-  if (slug === 'preview') {
+  if (slug === 'html-to-email') {
     return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>HTML to Email Converter Online - Get Clean Email Code in Seconds</h1><p>Upload or paste an HTML email template to get clean, sanitized email HTML in seconds and inspect how it renders on desktop and mobile — 100% locally in your browser.</p>${nav}</main></noscript>`;
   }
 
@@ -37,7 +37,7 @@ function buildNoscriptForRoute(slug: string): string {
 
 const STATIC_ROUTES = [
   {
-    slug: 'preview',
+    slug: 'html-to-email',
     title: 'HTML to Email Converter Online - Get Clean Email Code in Seconds',
     description:
       'HTML to Email Converter Online: get clean, sanitized email HTML in seconds with XSS & tracker blocking, OTP detection, and desktop/mobile preview.',

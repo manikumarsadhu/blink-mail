@@ -1,8 +1,8 @@
 import { writable } from 'svelte/store';
 
-export type RoutePath = '/' | '/preview' | '/privacy' | '/faq' | '/contact';
+export type RoutePath = '/' | '/html-to-email' | '/privacy' | '/faq' | '/contact';
 
-const VALID_ROUTES = new Set<RoutePath>(['/', '/preview', '/privacy', '/faq', '/contact']);
+const VALID_ROUTES = new Set<RoutePath>(['/', '/html-to-email', '/privacy', '/faq', '/contact']);
 
 const ROUTE_SEO: Record<RoutePath, { title: string; description: string }> = {
   '/': {
@@ -10,7 +10,7 @@ const ROUTE_SEO: Record<RoutePath, { title: string; description: string }> = {
     description:
       'Create free, instant disposable @sadhugmail.com email addresses with Private Token Security, tracker & XSS protection, and automatic 24-hour deletion.',
   },
-  '/preview': {
+  '/html-to-email': {
     title: 'HTML to Email Converter Online - Get Clean Email Code in Seconds',
     description:
       'HTML to Email Converter Online: get clean, sanitized email HTML in seconds with XSS & tracker blocking, OTP detection, and desktop/mobile preview.',
