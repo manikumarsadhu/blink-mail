@@ -254,6 +254,20 @@
               Mobile (375px)
             </button>
           </div>
+
+          <button
+            type="button"
+            aria-pressed={allowRemoteImages}
+            onclick={() => (allowRemoteImages = !allowRemoteImages)}
+            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer {allowRemoteImages
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+              : 'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}"
+          >
+            <span class="material-symbols-rounded text-[14px]" aria-hidden="true">
+              {allowRemoteImages ? 'image' : 'hide_image'}
+            </span>
+            <span>{allowRemoteImages ? 'Images: On' : 'Show Images'}</span>
+          </button>
         </div>
       </div>
 
