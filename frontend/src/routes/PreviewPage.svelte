@@ -30,6 +30,18 @@
   let layout = $state<'stacked' | 'split'>('stacked');
   let isDragging = $state(false);
   let fileError = $state<string | null>(null);
+  let cleanCopied = $state(false);
+
+  async function copyCleanHtml() {
+    if (!sanitized?.html) return;
+    try {
+      await navigator.clipboard.writeText(sanitized.html);
+      cleanCopied = true;
+      setTimeout(() => (cleanCopied = false), 2000);
+    } catch {
+      // Fallback ignored if clipboard permission denied
+    }
+  }
 
   const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
 
@@ -81,10 +93,10 @@
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-        HTML Email Template Previewer
+        HTML to Email Converter Online
       </h1>
       <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-        Upload or paste an HTML email template to inspect how it renders after sanitization, tracker blocking, and OTP extraction — 100% locally in your browser.
+        Get clean email code in seconds — upload or paste HTML to sanitize scripts, block trackers, and preview desktop &amp; mobile rendering locally in your browser.
       </p>
     </div>
 
@@ -99,6 +111,15 @@
           class="sr-only"
         />
       </label>
+      <button
+        type="button"
+        disabled={!sanitized?.html}
+        onclick={copyCleanHtml}
+        class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-40 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25 transition-colors cursor-pointer"
+      >
+        <span class="material-symbols-rounded text-[15px]" aria-hidden="true">{cleanCopied ? 'check' : 'content_copy'}</span>
+        <span>{cleanCopied ? 'Copied Clean HTML' : 'Copy Clean HTML'}</span>
+      </button>
       <button
         type="button"
         onclick={() => {

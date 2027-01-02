@@ -29,7 +29,7 @@ function buildNoscriptForRoute(slug: string): string {
   }
 
   if (slug === 'preview') {
-    return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>HTML Email Template Previewer - SadhuGmail</h1><p>Upload or paste an HTML email template to inspect how it renders on desktop and mobile with XSS sanitization, tracker blocking, and OTP detection — 100% locally in your browser.</p>${nav}</main></noscript>`;
+    return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>HTML to Email Converter Online - Get Clean Email Code in Seconds</h1><p>Upload or paste an HTML email template to get clean, sanitized email HTML in seconds and inspect how it renders on desktop and mobile — 100% locally in your browser.</p>${nav}</main></noscript>`;
   }
 
   return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>Contact SadhuGmail</h1><p>Submit feature suggestions, bug reports, or abuse notices without registration. Please enable JavaScript to use the contact form.</p>${nav}</main></noscript>`;
@@ -38,9 +38,9 @@ function buildNoscriptForRoute(slug: string): string {
 const STATIC_ROUTES = [
   {
     slug: 'preview',
-    title: 'HTML Email Template Previewer - SadhuGmail',
+    title: 'HTML to Email Converter Online - Get Clean Email Code in Seconds',
     description:
-      'Upload or paste an HTML email template to preview how it renders on desktop and mobile with XSS sanitization, tracker blocking, and OTP detection.',
+      'HTML to Email Converter Online: get clean, sanitized email HTML in seconds with XSS & tracker blocking, OTP detection, and desktop/mobile preview.',
   },
   {
     slug: 'faq',

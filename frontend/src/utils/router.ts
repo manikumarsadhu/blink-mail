@@ -11,9 +11,9 @@ const ROUTE_SEO: Record<RoutePath, { title: string; description: string }> = {
       'Create free, instant disposable @sadhugmail.com email addresses with Private Token Security, tracker & XSS protection, and automatic 24-hour deletion.',
   },
   '/preview': {
-    title: 'HTML Email Template Previewer - SadhuGmail',
+    title: 'HTML to Email Converter Online - Get Clean Email Code in Seconds',
     description:
-      'Upload or paste an HTML email template to preview how it renders on desktop and mobile with XSS sanitization, tracker blocking, and OTP detection.',
+      'HTML to Email Converter Online: get clean, sanitized email HTML in seconds with XSS & tracker blocking, OTP detection, and desktop/mobile preview.',
   },
   '/privacy': {
     title: 'Privacy Policy - SadhuGmail',

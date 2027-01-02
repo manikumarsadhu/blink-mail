@@ -14,7 +14,7 @@
     </p>
     <div class="flex items-center gap-5">
       <a href="/preview" onclick={(e) => handleNav(e, '/preview')} class="hover:text-slate-900 dark:hover:text-white transition-colors">
-        HTML Preview
+        HTML to Email Converter
       </a>
       <a href="/privacy" onclick={(e) => handleNav(e, '/privacy')} class="hover:text-slate-900 dark:hover:text-white transition-colors">
         Privacy Policy
