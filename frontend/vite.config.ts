@@ -3,7 +3,33 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import { buildFaqJsonLd } from './src/utils/faqs.js';
+import { buildFaqJsonLd, FAQS } from './src/utils/faqs.js';
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function buildNoscriptForRoute(slug: string): string {
+  const nav =
+    '<nav><a href="/">Inbox</a> | <a href="/faq">FAQ</a> | <a href="/privacy">Privacy Policy</a> | <a href="/contact">Contact</a></nav>';
+
+  if (slug === 'faq') {
+    const items = FAQS.map(
+      (item) => `<dt><strong>${escapeHtml(item.q)}</strong></dt><dd>${escapeHtml(item.a)}</dd>`
+    ).join('');
+    return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>Frequently Asked Questions - SadhuGmail</h1><p>Common questions about SadhuGmail temporary inboxes.</p><dl>${items}</dl>${nav}</main></noscript>`;
+  }
+
+  if (slug === 'privacy') {
+    return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>Privacy Policy - SadhuGmail</h1><p>SadhuGmail is built for privacy-first disposable email without accounts or tracking.</p><ul><li><strong>Open vs. Private Mode:</strong> Private Access Token mode stores only a cryptographic hash of your token on the server.</li><li><strong>24-Hour Auto-Deletion:</strong> Expired or deleted inboxes, raw MIME emails, and attachments are permanently purged from disk and database.</li><li><strong>Minimal Logging:</strong> Request logs record only HTTP method, path, status code, and duration—never bodies, tokens, or email contents.</li></ul>${nav}</main></noscript>`;
+  }
+
+  return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>Contact SadhuGmail</h1><p>Submit feature suggestions, bug reports, or abuse notices without registration. Please enable JavaScript to use the contact form.</p>${nav}</main></noscript>`;
+}
 
 const STATIC_ROUTES = [
   {
@@ -43,7 +69,8 @@ function staticRouteMetaPlugin(): Plugin {
         let html = baseHtml
           .replaceAll(homeTitle, route.title)
           .replaceAll(homeDesc, route.description)
-          .replaceAll('https://sadhugmail.com/"', `${url}"`);
+          .replaceAll('https://sadhugmail.com/"', `${url}"`)
+          .replace(/<noscript>[\s\S]*?<\/noscript>/, buildNoscriptForRoute(route.slug));
         if (route.slug === 'faq') {
           html = html.replace(
             '</head>',
