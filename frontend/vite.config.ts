@@ -3,6 +3,7 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
+import { buildFaqJsonLd } from './src/data/faqs.js';
 
 const STATIC_ROUTES = [
   {
@@ -39,10 +40,16 @@ function staticRouteMetaPlugin(): Plugin {
 
       for (const route of STATIC_ROUTES) {
         const url = `https://sadhugmail.com/${route.slug}`;
-        const html = baseHtml
+        let html = baseHtml
           .replaceAll(homeTitle, route.title)
           .replaceAll(homeDesc, route.description)
           .replaceAll('https://sadhugmail.com/"', `${url}"`);
+        if (route.slug === 'faq') {
+          html = html.replace(
+            '</head>',
+            `    <script type="application/ld+json">${buildFaqJsonLd()}</script>\n  </head>`
+          );
+        }
         const outDir = path.join(distDir, route.slug);
         fs.mkdirSync(outDir, { recursive: true });
         fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
