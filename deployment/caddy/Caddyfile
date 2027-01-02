@@ -1,4 +1,8 @@
-sadhugmail.com www.sadhugmail.com {
+www.sadhugmail.com {
+	redir https://sadhugmail.com{uri} permanent
+}
+
+sadhugmail.com {
 	encode zstd gzip
 
 	header {
