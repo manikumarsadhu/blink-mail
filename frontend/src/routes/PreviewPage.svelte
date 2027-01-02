@@ -27,6 +27,7 @@
   let loadedFilename = $state<string | null>(null);
   let allowRemoteImages = $state(false);
   let viewport = $state<'desktop' | 'mobile'>('desktop');
+  let layout = $state<'stacked' | 'split'>('stacked');
   let isDragging = $state(false);
   let fileError = $state<string | null>(null);
 
@@ -130,8 +131,8 @@
     </p>
   {/if}
 
-  <div class="grid gap-5 lg:grid-cols-2">
-    <!-- Left: HTML source / dropzone -->
+  <div class="grid gap-5 {layout === 'split' ? 'lg:grid-cols-2' : ''}">
+    <!-- HTML source / dropzone -->
     <div
       ondragover={(e) => {
         e.preventDefault();
@@ -153,40 +154,65 @@
       </div>
       <textarea
         bind:value={htmlInput}
-        rows="18"
+        rows={layout === 'split' ? 18 : 8}
         spellcheck="false"
         placeholder="Paste your email HTML or drop an .html file..."
         aria-label="HTML email source"
-        class="min-h-[380px] w-full flex-1 resize-y rounded-xl border border-slate-200 bg-white p-3 font-mono text-xs leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+        class="w-full flex-1 resize-y rounded-xl border border-slate-200 bg-white p-3 font-mono text-xs leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 {layout === 'split'
+          ? 'min-h-[380px]'
+          : 'min-h-[180px]'}"
       ></textarea>
     </div>
 
-    <!-- Right: Sandboxed email preview -->
+    <!-- Sandboxed email preview -->
     <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/60">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
         <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
           Sandboxed Email Preview
         </span>
 
-        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
-          <button
-            type="button"
-            onclick={() => (viewport = 'desktop')}
-            class="rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer {viewport === 'desktop'
-              ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
-          >
-            Desktop
-          </button>
-          <button
-            type="button"
-            onclick={() => (viewport = 'mobile')}
-            class="rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer {viewport === 'mobile'
-              ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
-          >
-            Mobile (375px)
-          </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="hidden lg:inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onclick={() => (layout = 'stacked')}
+              class="rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer {layout === 'stacked'
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
+            >
+              Full Width
+            </button>
+            <button
+              type="button"
+              onclick={() => (layout = 'split')}
+              class="rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer {layout === 'split'
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
+            >
+              Side-by-Side
+            </button>
+          </div>
+
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onclick={() => (viewport = 'desktop')}
+              class="rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer {viewport === 'desktop'
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
+            >
+              Desktop
+            </button>
+            <button
+              type="button"
+              onclick={() => (viewport = 'mobile')}
+              class="rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer {viewport === 'mobile'
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
+            >
+              Mobile (375px)
+            </button>
+          </div>
         </div>
       </div>
 
@@ -226,7 +252,7 @@
             title="HTML email template preview"
             sandbox="allow-popups allow-popups-to-escape-sandbox"
             srcdoc={srcDoc}
-            class="min-h-[380px] rounded-xl border border-slate-200 bg-white transition-all dark:border-slate-700 {viewport === 'mobile'
+            class="min-h-[600px] rounded-xl border border-slate-200 bg-white transition-all dark:border-slate-700 {viewport === 'mobile'
               ? 'w-[375px] max-w-full'
               : 'w-full'}"
           ></iframe>
