@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { buildFaqJsonLd, FAQS } from '../data/faqs.js';
+  import { buildFaqJsonLd, FAQS } from '../utils/faqs.js';
 
   const faqJsonLd = buildFaqJsonLd();
 </script>

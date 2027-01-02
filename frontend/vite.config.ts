@@ -3,7 +3,7 @@ import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import { buildFaqJsonLd } from './src/data/faqs.js';
+import { buildFaqJsonLd } from './src/utils/faqs.js';
 
 const STATIC_ROUTES = [
   {
