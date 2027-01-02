@@ -39,14 +39,4 @@
       DMARC: {auth.dmarc.status}{auth.dmarc.policy ? ` (p=${auth.dmarc.policy})` : ''}
     </span>
   </div>
-  <details class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-    <summary class="cursor-pointer select-none font-medium hover:text-slate-700 dark:hover:text-slate-200">
-      Authentication headers
-    </summary>
-    {#if auth.rawAuthenticationResults}
-      <pre class="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">{auth.rawAuthenticationResults}</pre>
-    {:else}
-      <p class="mt-1 italic">No Authentication-Results header was attached to this message.</p>
-    {/if}
-  </details>
 </div>
