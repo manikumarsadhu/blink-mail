@@ -36,7 +36,7 @@ function staticRouteMetaPlugin(): Plugin {
       const baseHtml = fs.readFileSync(indexPath, 'utf8');
       const homeTitle = 'SadhuGmail - Free Temporary Email | Private Disposable Inbox';
       const homeDesc =
-        'Create free, instant disposable @sadhugmail.com email addresses with Private Token Security, tracker & XSS protection, and automatic 24-hour deletion.';
+        'Create free, instant disposable @sadhugmail.com or custom-domain email addresses with OTP &amp; verification link extraction, SPF/DKIM/DMARC diagnostics, Private Token Security, and automatic 24-hour deletion.';
 
       for (const route of STATIC_ROUTES) {
         const url = `https://sadhugmail.com/${route.slug}`;
