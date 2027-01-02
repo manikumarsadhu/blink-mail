@@ -1,5 +1,4 @@
-# Replace blinkmail.com and api.blinkmail.com with your configured domain(s)
-blinkmail.com www.blinkmail.com {
+sadhugmail.com www.sadhugmail.com {
 	encode zstd gzip
 
 	header {
@@ -24,7 +23,7 @@ blinkmail.com www.blinkmail.com {
 	}
 }
 
-api.blinkmail.com {
+api.sadhugmail.com {
 	encode zstd gzip
 
 	header {
