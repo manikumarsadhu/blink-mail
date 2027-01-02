@@ -258,4 +258,73 @@ describe('Email Receive Pipeline Integration', () => {
       env.MAX_EMAILS_PER_INBOX = prevMax;
     }
   });
+
+  it('extracts SPF, DKIM, and DMARC diagnostics from Authentication-Results and serves them on GET /api/emails/:emailId', async () => {
+    const { extractAuthDiagnosticsFromRaw } = await import('../modules/email/parser.js');
+
+    const fallbackDiag = extractAuthDiagnosticsFromRaw(
+      'Received-SPF: softfail (example.org: transitioning)\r\nFrom: a@b.com\r\n\r\nHi'
+    );
+    expect(fallbackDiag.spf.status).toBe('softfail');
+    expect(fallbackDiag.dkim.status).toBe('none');
+    expect(fallbackDiag.dmarc.status).toBe('none');
+
+    const createdRes = await app.request('/api/inboxes', { method: 'POST' });
+    const created = (await createdRes.json()) as {
+      data: { emailAddress: string; accessToken: string };
+    };
+
+    const rawWithAuth = Buffer.from(
+      [
+        'Authentication-Results: mx.cloudflare.net;',
+        ' spf=pass (spf.cloudflare.com: domain of bounce@github.com designates 192.30.252.200 as permitted sender) smtp.mailfrom=github.com;',
+        ' dkim=pass header.i=@github.com header.s=pf2023;',
+        ' dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=github.com',
+        'From: GitHub <noreply@github.com>',
+        `To: ${created.data.emailAddress}`,
+        'Subject: Auth Diagnostics Test',
+        '',
+        'Hello!',
+      ].join('\r\n'),
+      'utf8'
+    );
+
+    const receiveRes = await app.request('/api/internal/email/receive', {
+      method: 'POST',
+      headers: buildSignedHeaders('bounce@github.com', created.data.emailAddress, rawWithAuth),
+      body: rawWithAuth,
+    });
+    expect(receiveRes.status).toBe(201);
+    const receiveJson = (await receiveRes.json()) as { data: { emailId: string } };
+
+    const detailRes = await app.request(`/api/inboxes/me/emails/${receiveJson.data.emailId}`, {
+      headers: { 'X-Inbox-Token': created.data.accessToken },
+    });
+    expect(detailRes.status).toBe(200);
+    const detail = (await detailRes.json()) as {
+      data: {
+        authDiagnostics: {
+          authservId?: string;
+          spf: { status: string; detail?: string };
+          dkim: { status: string; domain?: string; detail?: string };
+          dmarc: { status: string; policy?: string; detail?: string };
+          rawAuthenticationResults?: string;
+        };
+      };
+    };
+
+    expect(detail.data.authDiagnostics.authservId).toBe('mx.cloudflare.net');
+    expect(detail.data.authDiagnostics.spf).toEqual({ status: 'pass', detail: 'github.com' });
+    expect(detail.data.authDiagnostics.dkim).toEqual({
+      status: 'pass',
+      domain: 'github.com',
+      detail: 's=pf2023',
+    });
+    expect(detail.data.authDiagnostics.dmarc).toEqual({
+      status: 'pass',
+      policy: 'reject',
+      detail: 'github.com',
+    });
+    expect(detail.data.authDiagnostics.rawAuthenticationResults).toContain('mx.cloudflare.net');
+  });
 });

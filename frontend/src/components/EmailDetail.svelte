@@ -4,6 +4,7 @@
   import { inboxStore } from '../stores/inbox.js';
   import { formatBytes, formatRelativeDate } from '../utils/format.js';
   import { buildSandboxedSrcDoc, sanitizeEmailHtml } from '../utils/sanitize.js';
+  import AuthDiagnosticsBadges from './AuthDiagnosticsBadges.svelte';
 
   let { email }: { email: EmailDetail } = $props();
 
@@ -97,6 +98,10 @@
       <span class="font-semibold text-slate-700 dark:text-slate-300">To:</span>
       <span class="font-mono">{email.recipientEmail}</span>
     </div>
+
+    {#if email.authDiagnostics}
+      <AuthDiagnosticsBadges auth={email.authDiagnostics} />
+    {/if}
   </div>
 
   {#if viewMode === 'html' && sanitized && sanitized.blockedRemoteImages > 0 && !allowRemoteImages}

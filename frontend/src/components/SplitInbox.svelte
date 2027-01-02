@@ -4,6 +4,7 @@
   import { formatBytes, formatRelativeDate } from '../utils/format.js';
   import { extractOtp, extractVerificationLinks } from '../utils/otp.js';
   import { buildSandboxedSrcDoc, sanitizeEmailHtml } from '../utils/sanitize.js';
+  import AuthDiagnosticsBadges from './AuthDiagnosticsBadges.svelte';
 
   let viewMode = $state<'html' | 'text'>('html');
   let allowRemoteImages = $state(false);
@@ -313,6 +314,9 @@
               </div>
               <span>{formatRelativeDate(selectedEmail.receivedAt)}</span>
             </div>
+            {#if selectedEmail.authDiagnostics}
+              <AuthDiagnosticsBadges auth={selectedEmail.authDiagnostics} />
+            {/if}
           </div>
         </div>
 

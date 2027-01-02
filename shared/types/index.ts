@@ -38,11 +38,41 @@ export interface AttachmentInfo {
   fileSize: number;
 }
 
+export type EmailAuthResult =
+  | 'pass'
+  | 'fail'
+  | 'softfail'
+  | 'neutral'
+  | 'none'
+  | 'temperror'
+  | 'permerror'
+  | 'unknown';
+
+export interface EmailAuthDiagnostics {
+  spf: {
+    status: EmailAuthResult;
+    detail?: string;
+  };
+  dkim: {
+    status: EmailAuthResult;
+    domain?: string;
+    detail?: string;
+  };
+  dmarc: {
+    status: EmailAuthResult;
+    policy?: string;
+    detail?: string;
+  };
+  authservId?: string;
+  rawAuthenticationResults?: string;
+}
+
 export interface EmailDetail extends EmailSummary {
   messageId: string | null;
   textBody: string | null;
   htmlBody: string | null;
   attachments: AttachmentInfo[];
+  authDiagnostics?: EmailAuthDiagnostics | null;
 }
 
 export interface AdminStats {

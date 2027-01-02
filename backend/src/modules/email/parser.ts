@@ -1,5 +1,35 @@
+import type { Readable } from 'node:stream';
 import PostalMime from 'postal-mime';
 import sanitizeHtml from 'sanitize-html';
+
+export type EmailAuthResult =
+  | 'pass'
+  | 'fail'
+  | 'softfail'
+  | 'neutral'
+  | 'none'
+  | 'temperror'
+  | 'permerror'
+  | 'unknown';
+
+export interface EmailAuthDiagnostics {
+  spf: {
+    status: EmailAuthResult;
+    detail?: string;
+  };
+  dkim: {
+    status: EmailAuthResult;
+    domain?: string;
+    detail?: string;
+  };
+  dmarc: {
+    status: EmailAuthResult;
+    policy?: string;
+    detail?: string;
+  };
+  authservId?: string;
+  rawAuthenticationResults?: string;
+}
 
 export interface ParsedAttachment {
   originalFilename: string;
@@ -123,4 +153,202 @@ export async function parseRawMimeEmail(
       attachments: [],
     };
   }
+}
+
+const VALID_AUTH_RESULTS = new Set<EmailAuthResult>([
+  'pass',
+  'fail',
+  'softfail',
+  'neutral',
+  'none',
+  'temperror',
+  'permerror',
+]);
+
+function normalizeAuthResult(raw?: string): EmailAuthResult {
+  const val = (raw ?? '').trim().toLowerCase();
+  return VALID_AUTH_RESULTS.has(val as EmailAuthResult) ? (val as EmailAuthResult) : 'unknown';
+}
+
+function splitSemicolonOutsideParens(input: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let inQuotes = false;
+  let start = 0;
+
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === '"' && input[i - 1] !== '\\') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes) {
+      if (ch === '(') depth++;
+      else if (ch === ')' && depth > 0) depth--;
+      else if (ch === ';' && depth === 0) {
+        parts.push(input.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+  }
+  const tail = input.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts;
+}
+
+/**
+ * Extracts SPF, DKIM, and DMARC verdicts from raw RFC 5322 email headers
+ * (e.g. Cloudflare Email Routing's Authentication-Results / Received-SPF).
+ */
+export function extractAuthDiagnosticsFromRaw(rawEmailText: string): EmailAuthDiagnostics {
+  const headerEndMatch = /\r?\n\r?\n/.exec(rawEmailText);
+  const headerBlock = headerEndMatch ? rawEmailText.slice(0, headerEndMatch.index) : rawEmailText;
+  const unfolded = headerBlock.replace(/\r?\n[ \t]+/g, ' ');
+
+  const authResultsHeaders: string[] = [];
+  let receivedSpfHeader: string | undefined;
+
+  for (const line of unfolded.split(/\r?\n/)) {
+    const colonIdx = line.indexOf(':');
+    if (colonIdx <= 0) continue;
+    const name = line.slice(0, colonIdx).trim().toLowerCase();
+    const value = line.slice(colonIdx + 1).trim();
+    if (!value) continue;
+
+    if (name === 'authentication-results') {
+      authResultsHeaders.push(value);
+    } else if (name === 'received-spf' && !receivedSpfHeader) {
+      receivedSpfHeader = value;
+    }
+  }
+
+  const diagnostics: EmailAuthDiagnostics = {
+    spf: { status: 'none' },
+    dkim: { status: 'none' },
+    dmarc: { status: 'none' },
+  };
+
+  const chosenAuthHeader =
+    authResultsHeaders.find((h) => /\b(spf|dkim|dmarc)=/i.test(h)) ?? authResultsHeaders[0];
+
+  if (chosenAuthHeader) {
+    diagnostics.rawAuthenticationResults = chosenAuthHeader;
+    const segments = splitSemicolonOutsideParens(chosenAuthHeader);
+    const firstSeg = segments[0];
+    if (firstSeg && !/^(spf|dkim|dmarc)=/i.test(firstSeg)) {
+      const cleanedId = firstSeg.replace(/\([^)]*\)/g, '').trim();
+      if (cleanedId) diagnostics.authservId = cleanedId;
+    }
+
+    const clauses =
+      firstSeg && !/^(spf|dkim|dmarc)=/i.test(firstSeg) ? segments.slice(1) : segments;
+
+    for (const clause of clauses) {
+      const spfMatch = /^spf=([a-z]+)/i.exec(clause);
+      if (spfMatch) {
+        const status = normalizeAuthResult(spfMatch[1]);
+        const mailFrom = /\bsmtp\.mailfrom=([^\s;]+)/i.exec(clause)?.[1];
+        diagnostics.spf = mailFrom ? { status, detail: mailFrom } : { status };
+        continue;
+      }
+
+      const dkimMatch = /^dkim=([a-z]+)/i.exec(clause);
+      if (dkimMatch) {
+        const status = normalizeAuthResult(dkimMatch[1]);
+        const domain =
+          /\bheader\.d=([^\s;]+)/i.exec(clause)?.[1] ??
+          /\bheader\.i=[^@\s;]*@([^\s;]+)/i.exec(clause)?.[1];
+        const selector = /\bheader\.s=([^\s;]+)/i.exec(clause)?.[1];
+        // Prefer a passing DKIM signature if multiple signatures are present
+        if (diagnostics.dkim.status === 'none' || (diagnostics.dkim.status !== 'pass' && status === 'pass')) {
+          diagnostics.dkim = {
+            status,
+            ...(domain ? { domain } : {}),
+            ...(selector ? { detail: `s=${selector}` } : {}),
+          };
+        }
+        continue;
+      }
+
+      const dmarcMatch = /^dmarc=([a-z]+)/i.exec(clause);
+      if (dmarcMatch) {
+        const status = normalizeAuthResult(dmarcMatch[1]);
+        const policy =
+          /\bp=([a-z]+)/i.exec(clause)?.[1]?.toLowerCase() ??
+          /\baction=([a-z]+)/i.exec(clause)?.[1]?.toLowerCase();
+        const headerFrom = /\bheader\.from=([^\s;]+)/i.exec(clause)?.[1];
+        diagnostics.dmarc = {
+          status,
+          ...(policy ? { policy } : {}),
+          ...(headerFrom ? { detail: headerFrom } : {}),
+        };
+      }
+    }
+  }
+
+  if (diagnostics.spf.status === 'none' && receivedSpfHeader) {
+    const spfToken = /^([a-z]+)\b/i.exec(receivedSpfHeader)?.[1];
+    if (spfToken) {
+      diagnostics.spf = {
+        status: normalizeAuthResult(spfToken),
+        detail: receivedSpfHeader.slice(0, 200),
+      };
+    }
+  }
+
+  return diagnostics;
+}
+
+/**
+ * Reads only the RFC 5322 header section (up to maxBytes) from an email stream.
+ */
+export async function readEmailHeaderBlock(
+  stream: Readable,
+  maxBytes = 64 * 1024
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let settled = false;
+
+    const finish = (text: string) => {
+      if (settled) return;
+      settled = true;
+      stream.destroy();
+      resolve(text);
+    };
+
+    stream.on('data', (chunk: Buffer | string) => {
+      if (settled) return;
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk;
+      const remaining = maxBytes - total;
+      if (remaining <= 0) {
+        finish(Buffer.concat(chunks, total).toString('utf8'));
+        return;
+      }
+      const slice = buf.length > remaining ? buf.subarray(0, remaining) : buf;
+      chunks.push(slice);
+      total += slice.length;
+
+      const combined = Buffer.concat(chunks, total).toString('utf8');
+      const boundary = /\r?\n\r?\n/.exec(combined);
+      if (boundary) {
+        finish(combined.slice(0, boundary.index));
+      } else if (total >= maxBytes) {
+        finish(combined);
+      }
+    });
+
+    stream.on('end', () => {
+      if (!settled) {
+        settled = true;
+        resolve(Buffer.concat(chunks, total).toString('utf8'));
+      }
+    });
+
+    stream.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
+  });
 }

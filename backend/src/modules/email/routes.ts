@@ -6,6 +6,7 @@ import { attachments, emails } from '../../database/schema.js';
 import { requireInboxAuth, type AuthenticatedInbox } from '../../middleware/auth.js';
 import type { StorageProvider } from '../storage/index.js';
 import { onNewEmail } from './events.js';
+import { extractAuthDiagnosticsFromRaw, readEmailHeaderBlock } from './parser.js';
 
 export function createEmailRoutes(storage: StorageProvider) {
   const router = new Hono<{ Variables: { inbox: AuthenticatedInbox } }>();
@@ -137,6 +138,15 @@ export function createEmailRoutes(storage: StorageProvider) {
       .from(attachments)
       .where(eq(attachments.emailId, email.id));
 
+    let authDiagnostics = null;
+    try {
+      const rawStream = await storage.getReadStream(email.rawStoragePath);
+      const headerBlock = await readEmailHeaderBlock(rawStream);
+      authDiagnostics = extractAuthDiagnosticsFromRaw(headerBlock);
+    } catch {
+      authDiagnostics = null;
+    }
+
     return c.json({
       success: true,
       data: {
@@ -153,6 +163,7 @@ export function createEmailRoutes(storage: StorageProvider) {
         hasAttachments: attRows.length > 0,
         attachmentCount: attRows.length,
         attachments: attRows,
+        authDiagnostics,
       },
     });
   });
