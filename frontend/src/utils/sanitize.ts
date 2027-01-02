@@ -108,6 +108,11 @@ export function buildSandboxedSrcDoc(sanitizedHtml: string, allowRemoteImages = 
       }
       table { max-width: 100% !important; }
       img { max-width: 100%; height: auto; }
+      @media (max-width: 480px) {
+        body { padding: 8px !important; }
+        table, td, th, div { max-width: 100% !important; }
+        table[width], td[width], table[style*="width"] { width: 100% !important; min-width: 0 !important; }
+      }
       pre, code { white-space: pre-wrap; word-break: break-all; }
       a { color: #2563eb; }
       a.blink-verify-link {
