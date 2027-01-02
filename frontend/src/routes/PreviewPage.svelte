@@ -32,6 +32,44 @@
   let fileError = $state<string | null>(null);
   let cleanCopied = $state(false);
   let sourceCopied = $state(false);
+  let showVariables = $state(true);
+  let variableValues = $state<Record<string, string>>({});
+
+  let detectedVariables = $derived.by(() => {
+    const found = new Set<string>();
+    const regex = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(htmlInput)) !== null) {
+      if (match[1]) found.add(match[1]);
+    }
+    return Array.from(found);
+  });
+
+  let renderedHtml = $derived.by(() => {
+    if (!htmlInput.trim()) return '';
+    return htmlInput.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (full, name: string) => {
+      const val = variableValues[name];
+      return val !== undefined && val !== '' ? val : full;
+    });
+  });
+
+  function isImageVar(name: string): boolean {
+    return /(logo|img|image|avatar|banner|icon|photo)/i.test(name);
+  }
+
+  function handleVariableImage(name: string, e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || file.size > MAX_PREVIEW_BYTES) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        variableValues = { ...variableValues, [name]: reader.result };
+      }
+    };
+    reader.readAsDataURL(file);
+  }
 
   async function copyWithFeedback(text: string | undefined, setCopied: (v: boolean) => void) {
     if (!text) return;
@@ -55,17 +93,17 @@
   const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
 
   let sanitized = $derived(
-    htmlInput.trim() ? sanitizeEmailHtml(htmlInput, allowRemoteImages) : null
+    renderedHtml ? sanitizeEmailHtml(renderedHtml, allowRemoteImages) : null
   );
   let srcDoc = $derived(sanitized ? buildSandboxedSrcDoc(sanitized.html, allowRemoteImages) : '');
   let detectedOtp = $derived(
-    htmlInput.trim()
-      ? extractOtp({ subject: '', textBody: null, htmlBody: htmlInput })
+    renderedHtml
+      ? extractOtp({ subject: '', textBody: null, htmlBody: renderedHtml })
       : null
   );
   let verificationLinks = $derived(
-    htmlInput.trim()
-      ? extractVerificationLinks({ textBody: null, htmlBody: htmlInput })
+    renderedHtml
+      ? extractVerificationLinks({ textBody: null, htmlBody: renderedHtml })
       : []
   );
 
@@ -159,6 +197,74 @@
     <p class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
       {fileError}
     </p>
+  {/if}
+
+  {#if detectedVariables.length > 0}
+    <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+      <div class="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick={() => (showVariables = !showVariables)}
+          aria-expanded={showVariables}
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer"
+        >
+          <span class="material-symbols-rounded text-[16px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">
+            {showVariables ? 'expand_more' : 'chevron_right'}
+          </span>
+          <span>Template Variables ({detectedVariables.length})</span>
+        </button>
+        {#if Object.keys(variableValues).length > 0}
+          <button
+            type="button"
+            onclick={() => (variableValues = {})}
+            class="text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+          >
+            Reset values
+          </button>
+        {/if}
+      </div>
+
+      {#if showVariables}
+        <div class="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {#each detectedVariables as varName (varName)}
+            <div class="flex flex-col gap-1">
+              <label for="var-{varName}" class="font-mono text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                {`{{${varName}}}`}
+              </label>
+              <div class="flex items-center gap-1">
+                <input
+                  id="var-{varName}"
+                  type="text"
+                  value={variableValues[varName] ?? ''}
+                  oninput={(e) => {
+                    variableValues = {
+                      ...variableValues,
+                      [varName]: (e.currentTarget as HTMLInputElement).value,
+                    };
+                  }}
+                  placeholder={isImageVar(varName) ? 'URL or upload image →' : `Value for ${varName}`}
+                  class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+                {#if isImageVar(varName)}
+                  <label
+                    title="Embed local image as Base64"
+                    class="shrink-0 inline-flex items-center rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <span class="material-symbols-rounded text-[15px]" aria-hidden="true">image</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/gif,image/webp"
+                      onchange={(e) => handleVariableImage(varName, e)}
+                      class="sr-only"
+                    />
+                  </label>
+                {/if}
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
   {/if}
 
   <div class="grid gap-5 {layout === 'split' ? 'lg:grid-cols-2' : ''}">
