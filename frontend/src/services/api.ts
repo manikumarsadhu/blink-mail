@@ -2,6 +2,7 @@ import type {
   ApiResponse,
   CreatedInbox,
   EmailDetail,
+  EmailGeneratorOptions,
   EmailSummary,
   InboxInfo,
 } from '../../../shared/types/index.js';
@@ -125,7 +126,12 @@ export const blinkApi = {
     });
   },
 
-  createInbox(localPart?: string, isPrivate = false, domain?: string): Promise<CreatedInbox> {
+  createInbox(
+    localPart?: string,
+    isPrivate = false,
+    domain?: string,
+    generator?: EmailGeneratorOptions
+  ): Promise<CreatedInbox> {
     const clean = localPart?.trim();
     const cleanDomain = domain?.trim().toLowerCase().replace(/^@/, '');
     return request<CreatedInbox>('/inboxes', {
@@ -134,6 +140,7 @@ export const blinkApi = {
         ...(clean ? { localPart: clean } : {}),
         isPrivate,
         ...(cleanDomain ? { domain: cleanDomain } : {}),
+        ...(generator && !clean ? { generator } : {}),
       }),
     });
   },

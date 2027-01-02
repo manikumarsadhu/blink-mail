@@ -3,7 +3,11 @@ import { and, count, eq, sql } from 'drizzle-orm';
 import { env } from '../../config/env.js';
 import { db } from '../../database/index.js';
 import { attachments, blockedSenders, customDomains, emails, inboxes } from '../../database/schema.js';
-import { generatePublicAccessToken, hashAccessToken } from '../../utils/crypto.js';
+import {
+  generatePublicAccessToken,
+  hashAccessToken,
+  resolveCanonicalRecipient,
+} from '../../utils/crypto.js';
 import type { StorageProvider } from '../storage/index.js';
 import { emitNewEmail } from './events.js';
 import { parseRawMimeEmail } from './parser.js';
@@ -28,6 +32,7 @@ export async function ingestIncomingEmail(params: {
   storage: StorageProvider;
 }): Promise<IngestResult> {
   const recipient = params.envelopeTo.toLowerCase().trim();
+  const canonicalRecipient = resolveCanonicalRecipient(recipient);
   const envelopeSender = params.envelopeFrom.toLowerCase().trim();
 
   // Check if envelope sender is blocked
@@ -40,17 +45,17 @@ export async function ingestIncomingEmail(params: {
     return { status: 'rejected', httpStatus: 403, reason: 'Sender is blocked' };
   }
 
-  // Look up active inbox, or auto-create a public inbox so mail sent before opening isn't lost
+  // Look up active inbox (resolving +tag subaddressing), or auto-create a public inbox
   const inboxRows = await db
     .select()
     .from(inboxes)
-    .where(eq(inboxes.emailAddress, recipient))
+    .where(eq(inboxes.emailAddress, canonicalRecipient))
     .limit(1);
   let inbox = inboxRows[0];
 
   if (!inbox) {
-    const atIdx = recipient.lastIndexOf('@');
-    const recipientDomain = atIdx > 0 ? recipient.slice(atIdx + 1).toLowerCase() : '';
+    const atIdx = canonicalRecipient.lastIndexOf('@');
+    const recipientDomain = atIdx > 0 ? canonicalRecipient.slice(atIdx + 1).toLowerCase() : '';
     if (recipientDomain) {
       const privateDomain = await db
         .select({ id: customDomains.id })
@@ -74,10 +79,10 @@ export async function ingestIncomingEmail(params: {
 
     const createdAt = new Date();
     const expiresAt = new Date(createdAt.getTime() + env.INBOX_LIFETIME_HOURS * 3600 * 1000);
-    const publicToken = generatePublicAccessToken(recipient);
+    const publicToken = generatePublicAccessToken(canonicalRecipient);
     const newInbox = {
       id: crypto.randomUUID(),
-      emailAddress: recipient,
+      emailAddress: canonicalRecipient,
       accessTokenHash: hashAccessToken(publicToken),
       isPrivate: false,
       createdAt,

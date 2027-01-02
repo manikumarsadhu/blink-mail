@@ -8,8 +8,8 @@ import { requireInboxAuth, type AuthenticatedInbox } from '../../middleware/auth
 import {
   constantTimeEqual,
   generateAccessToken,
+  generateFlexibleLocalPart,
   generatePublicAccessToken,
-  generateRandomLocalPart,
   hashAccessToken,
   isValidLocalPart,
 } from '../../utils/crypto.js';
@@ -115,9 +115,23 @@ export function createInboxRoutes(storage: StorageProvider) {
       localPart?: unknown;
       isPrivate?: unknown;
       domain?: unknown;
+      generator?: {
+        style?: unknown;
+        length?: unknown;
+        prefix?: unknown;
+      } | null;
     } | null;
     const requestedLocalPart =
       typeof body?.localPart === 'string' ? body.localPart.trim().toLowerCase() : '';
+    const rawStyle = body?.generator?.style;
+    const generatorStyle =
+      rawStyle === 'readable' || rawStyle === 'prefix' || rawStyle === 'random'
+        ? rawStyle
+        : 'random';
+    const generatorLength =
+      typeof body?.generator?.length === 'number' ? body.generator.length : undefined;
+    const generatorPrefix =
+      typeof body?.generator?.prefix === 'string' ? body.generator.prefix : undefined;
     const requestedDomain =
       typeof body?.domain === 'string'
         ? body.domain.trim().toLowerCase().replace(/^@/, '')
@@ -204,7 +218,11 @@ export function createInboxRoutes(storage: StorageProvider) {
       emailAddress = candidate;
     } else {
       for (let attempt = 0; attempt < 10; attempt++) {
-        const localPart = generateRandomLocalPart(env.EMAIL_LOCAL_PART_LENGTH);
+        const localPart = generateFlexibleLocalPart({
+          style: generatorStyle,
+          ...(generatorLength !== undefined ? { length: generatorLength } : {}),
+          ...(generatorPrefix !== undefined ? { prefix: generatorPrefix } : {}),
+        });
         if (reserved.has(localPart) || !isValidLocalPart(localPart)) continue;
 
         const candidate = `${localPart}@${domain}`;

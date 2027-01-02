@@ -1,5 +1,10 @@
 import { writable, get } from 'svelte/store';
-import type { EmailDetail, EmailSummary, InboxInfo } from '../../../shared/types/index.js';
+import type {
+  EmailDetail,
+  EmailGeneratorOptions,
+  EmailSummary,
+  InboxInfo,
+} from '../../../shared/types/index.js';
 import { ApiError, blinkApi } from '../services/api.js';
 
 const STORAGE_KEY = 'blinkmail_session_v1';
@@ -146,12 +151,13 @@ function createInboxStore() {
   async function generateNewInbox(
     localPart?: string,
     isPrivate = false,
-    domain?: string
+    domain?: string,
+    generator?: EmailGeneratorOptions
   ): Promise<boolean> {
     update((s) => ({ ...s, loadingInbox: true, error: null }));
     try {
       const chosenDomain = domain || get(store).selectedDomain || undefined;
-      const created = await blinkApi.createInbox(localPart, isPrivate, chosenDomain);
+      const created = await blinkApi.createInbox(localPart, isPrivate, chosenDomain, generator);
       const inbox: InboxInfo = {
         emailAddress: created.emailAddress,
         createdAt: created.createdAt,

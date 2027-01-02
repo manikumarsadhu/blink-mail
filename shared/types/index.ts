@@ -1,3 +1,11 @@
+export type EmailGeneratorStyle = 'random' | 'readable' | 'prefix';
+
+export interface EmailGeneratorOptions {
+  style: EmailGeneratorStyle;
+  length?: number;
+  prefix?: string;
+}
+
 export type InboxStatus = 'active' | 'expired' | 'deleted';
 
 export interface ApiResponse<T = unknown> {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { EmailGeneratorStyle } from '../../../shared/types/index.js';
   import { inboxStore } from '../stores/inbox.js';
   import CustomDomainModal from './CustomDomainModal.svelte';
 
@@ -18,6 +19,12 @@
   let unlockTokenInput = $state('');
   let localPartInput = $state('');
   let isPrivate = $state(false);
+  let showGenerator = $state(false);
+  let generatorStyle = $state<EmailGeneratorStyle>('readable');
+  let generatorLength = $state(14);
+  let generatorPrefix = $state('');
+  let aliasTagInput = $state('');
+  let aliasCopied = $state(false);
 
   let currentLocalPart = $derived(
     $inboxStore.inbox?.emailAddress.split('@')[0] ?? ''
@@ -86,6 +93,33 @@
       onShowEmails(undefined, isPrivate, domainSuffix);
     }
   }
+  async function handleGenerateWithOptions() {
+    const ok = await inboxStore.generateNewInbox(undefined, isPrivate, domainSuffix, {
+      style: generatorStyle,
+      length: generatorLength,
+      ...(generatorStyle === 'prefix' && generatorPrefix.trim()
+        ? { prefix: generatorPrefix.trim() }
+        : {}),
+    });
+    if (ok && $inboxStore.inbox) {
+      localPartInput = $inboxStore.inbox.emailAddress.split('@')[0] ?? '';
+    }
+  }
+
+  async function copyPlusAlias() {
+    const base = currentLocalPart;
+    const tag = aliasTagInput.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '');
+    if (!base || !tag) return;
+    const aliasAddr = `${base}+${tag}@${currentDomain}`;
+    try {
+      await navigator.clipboard.writeText(aliasAddr);
+      aliasCopied = true;
+      setTimeout(() => (aliasCopied = false), 2000);
+    } catch {
+      // Fallback ignored if clipboard permission denied
+    }
+  }
+
   let isFetching = $derived(loading || $inboxStore.loadingInbox);
 </script>
 
@@ -324,6 +358,16 @@
         <span>Private Access Token</span>
       </label>
 
+      <button
+        type="button"
+        onclick={() => (showGenerator = !showGenerator)}
+        aria-expanded={showGenerator}
+        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+      >
+        <span class="material-symbols-rounded text-[15px] text-indigo-600 dark:text-indigo-400" aria-hidden="true">tune</span>
+        <span>Generator &amp; +Alias</span>
+      </button>
+
       {#if $inboxStore.inbox?.isPrivate && $inboxStore.accessToken}
         <button
           type="button"
@@ -359,6 +403,83 @@
         </label>
       {/if}
     </div>
+
+    {#if showGenerator}
+      <div class="mt-3 rounded-xl border border-slate-200/90 bg-white p-3.5 text-left dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Style:</span>
+            {#each [['random', 'Random'], ['readable', 'Readable'], ['prefix', 'Prefix']] as [styleVal, styleLabel]}
+              <button
+                type="button"
+                onclick={() => (generatorStyle = styleVal as EmailGeneratorStyle)}
+                class="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer {generatorStyle === styleVal
+                  ? 'bg-indigo-600 text-white'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}"
+              >
+                {styleLabel}
+              </button>
+            {/each}
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+            <span class="font-semibold">Length: <span class="font-mono text-slate-900 dark:text-slate-100">{generatorLength}</span></span>
+            <input
+              type="range"
+              min="6"
+              max="32"
+              bind:value={generatorLength}
+              aria-label="Generated address length"
+              class="w-24 accent-indigo-600 cursor-pointer"
+            />
+          </label>
+        </div>
+
+        <div class="mt-2.5 flex flex-wrap items-center gap-2">
+          {#if generatorStyle === 'prefix'}
+            <input
+              type="text"
+              bind:value={generatorPrefix}
+              placeholder="Prefix (e.g. netflix)"
+              maxlength="24"
+              aria-label="Address prefix"
+              class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            />
+          {/if}
+          <button
+            type="button"
+            disabled={isFetching}
+            onclick={handleGenerateWithOptions}
+            class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            <span class="material-symbols-rounded text-[15px]" aria-hidden="true">auto_awesome</span>
+            Generate
+          </button>
+
+          {#if currentLocalPart}
+            <div class="ml-auto flex min-w-0 flex-1 items-center gap-1.5 sm:max-w-xs">
+              <span class="font-mono text-xs text-slate-400">+</span>
+              <input
+                type="text"
+                bind:value={aliasTagInput}
+                placeholder="tag (e.g. shop)"
+                maxlength="24"
+                aria-label="Plus alias tag"
+                class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+              <button
+                type="button"
+                disabled={!aliasTagInput.trim()}
+                onclick={copyPlusAlias}
+                class="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              >
+                {aliasCopied ? 'Copied!' : 'Copy +Alias'}
+              </button>
+            </div>
+          {/if}
+        </div>
+      </div>
+    {/if}
     <p class="mt-1.5 text-center text-xs text-slate-600 dark:text-slate-400">
       {isPrivate
         ? 'Private mode: protected by a secret token so nobody else can read your emails.'

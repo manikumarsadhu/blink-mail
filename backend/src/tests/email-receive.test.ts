@@ -328,4 +328,66 @@ describe('Email Receive Pipeline Integration', () => {
     });
     expect(detail.data.authDiagnostics.rawAuthenticationResults).toContain('mx.cloudflare.net');
   });
+
+  it('supports flexible generator styles/lengths and +tag plus-addressing aliases', async () => {
+    const randomRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ generator: { style: 'random', length: 18 } }),
+    });
+    expect(randomRes.status).toBe(201);
+    const randomJson = (await randomRes.json()) as { data: { emailAddress: string } };
+    expect(randomJson.data.emailAddress.split('@')[0]).toHaveLength(18);
+
+    const readableRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ generator: { style: 'readable', length: 16 } }),
+    });
+    expect(readableRes.status).toBe(201);
+    const readableJson = (await readableRes.json()) as { data: { emailAddress: string } };
+    const readableLocal = readableJson.data.emailAddress.split('@')[0]!;
+    expect(readableLocal).toContain('.');
+    expect(readableLocal.length).toBeLessThanOrEqual(16);
+
+    const prefixRes = await app.request('/api/inboxes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        localPart: '',
+        isPrivate: true,
+        generator: { style: 'prefix', prefix: 'Netflix!', length: 14 },
+      }),
+    });
+    expect(prefixRes.status).toBe(201);
+    const prefixJson = (await prefixRes.json()) as {
+      data: { emailAddress: string; accessToken: string };
+    };
+    const [baseLocal, domain] = prefixJson.data.emailAddress.split('@');
+    expect(baseLocal!.startsWith('netflix-')).toBe(true);
+
+    // Send mail to +tag alias of that private inbox
+    const aliasAddr = `${baseLocal}+shop@${domain}`;
+    const rawBuf = Buffer.from(
+      `From: store@example.com\r\nTo: ${aliasAddr}\r\nSubject: Order #42\r\n\r\nThanks!`,
+      'utf8'
+    );
+    const receiveRes = await app.request('/api/internal/email/receive', {
+      method: 'POST',
+      headers: buildSignedHeaders('store@example.com', aliasAddr, rawBuf),
+      body: rawBuf,
+    });
+    expect(receiveRes.status).toBe(201);
+
+    const listRes = await app.request('/api/inboxes/me/emails', {
+      headers: { 'X-Inbox-Token': prefixJson.data.accessToken },
+    });
+    expect(listRes.status).toBe(200);
+    const listJson = (await listRes.json()) as {
+      data: { emails: Array<{ recipientEmail: string; subject: string }> };
+    };
+    expect(listJson.data.emails).toHaveLength(1);
+    expect(listJson.data.emails[0]?.recipientEmail).toBe(aliasAddr);
+    expect(listJson.data.emails[0]?.subject).toBe('Order #42');
+  });
 });
