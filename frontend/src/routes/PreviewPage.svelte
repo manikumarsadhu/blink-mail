@@ -1,0 +1,241 @@
+<script lang="ts">
+  import { extractOtp, extractVerificationLinks } from '../utils/otp.js';
+  import { buildSandboxedSrcDoc, sanitizeEmailHtml } from '../utils/sanitize.js';
+
+  const SAMPLE_TEMPLATE = `<!doctype html>
+<html>
+  <body style="font-family: Arial, sans-serif; background: #f8fafc; padding: 24px;">
+    <div style="max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0;">
+      <h2 style="margin: 0 0 12px; color: #0f172a;">Verify your account</h2>
+      <p style="color: #475569; line-height: 1.6;">
+        Use the verification code below to finish signing in:
+      </p>
+      <p style="font-size: 24px; font-weight: bold; letter-spacing: 4px; color: #4f46e5; margin: 16px 0;">
+        482910
+      </p>
+      <p style="margin: 20px 0;">
+        <a href="https://example.com/verify?token=demo123" style="display: inline-block; background: #4f46e5; color: #ffffff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600;">
+          Verify Email Address
+        </a>
+      </p>
+      <img src="https://tracker.example.com/open.png" alt="tracking pixel" width="1" height="1" />
+    </div>
+  </body>
+</html>`;
+
+  let htmlInput = $state(SAMPLE_TEMPLATE);
+  let loadedFilename = $state<string | null>(null);
+  let allowRemoteImages = $state(false);
+  let viewport = $state<'desktop' | 'mobile'>('desktop');
+  let isDragging = $state(false);
+  let fileError = $state<string | null>(null);
+
+  const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
+
+  let sanitized = $derived(
+    htmlInput.trim() ? sanitizeEmailHtml(htmlInput, allowRemoteImages) : null
+  );
+  let srcDoc = $derived(sanitized ? buildSandboxedSrcDoc(sanitized.html, allowRemoteImages) : '');
+  let detectedOtp = $derived(
+    htmlInput.trim()
+      ? extractOtp({ subject: '', textBody: null, htmlBody: htmlInput })
+      : null
+  );
+  let verificationLinks = $derived(
+    htmlInput.trim()
+      ? extractVerificationLinks({ textBody: null, htmlBody: htmlInput })
+      : []
+  );
+
+  async function loadFile(file: File | undefined) {
+    if (!file) return;
+    fileError = null;
+    if (file.size > MAX_PREVIEW_BYTES) {
+      fileError = 'File exceeds 2 MB preview limit.';
+      return;
+    }
+    try {
+      htmlInput = await file.text();
+      loadedFilename = file.name;
+      allowRemoteImages = false;
+    } catch {
+      fileError = 'Could not read the selected file.';
+    }
+  }
+
+  function handleFileChange(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    void loadFile(input.files?.[0]);
+    input.value = '';
+  }
+
+  function handleDrop(e: DragEvent) {
+    e.preventDefault();
+    isDragging = false;
+    void loadFile(e.dataTransfer?.files?.[0]);
+  }
+</script>
+
+<article class="space-y-5 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 sm:p-8">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        HTML Email Template Previewer
+      </h1>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        Upload or paste an HTML email template to inspect how it renders after sanitization, tracker blocking, and OTP extraction — 100% locally in your browser.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors cursor-pointer">
+        <span class="material-symbols-rounded text-[16px]" aria-hidden="true">upload_file</span>
+        <span>Upload .html</span>
+        <input
+          type="file"
+          accept=".html,.htm,.txt,text/html"
+          onchange={handleFileChange}
+          class="sr-only"
+        />
+      </label>
+      <button
+        type="button"
+        onclick={() => {
+          htmlInput = SAMPLE_TEMPLATE;
+          loadedFilename = null;
+          fileError = null;
+          allowRemoteImages = false;
+        }}
+        class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+      >
+        Load Sample
+      </button>
+      <button
+        type="button"
+        onclick={() => {
+          htmlInput = '';
+          loadedFilename = null;
+          fileError = null;
+        }}
+        class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+      >
+        Clear
+      </button>
+    </div>
+  </div>
+
+  {#if fileError}
+    <p class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+      {fileError}
+    </p>
+  {/if}
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    <!-- Left: HTML source / dropzone -->
+    <div
+      ondragover={(e) => {
+        e.preventDefault();
+        isDragging = true;
+      }}
+      ondragleave={() => (isDragging = false)}
+      ondrop={handleDrop}
+      role="region"
+      aria-label="HTML template input"
+      class="flex flex-col rounded-2xl border p-3 transition-colors {isDragging
+        ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-500/10'
+        : 'border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/60'}"
+    >
+      <div class="mb-2 flex items-center justify-between text-xs">
+        <span class="font-semibold text-slate-700 dark:text-slate-300">
+          HTML Source {loadedFilename ? `(${loadedFilename})` : ''}
+        </span>
+        <span class="text-slate-500 dark:text-slate-400">Drag &amp; drop .html file here</span>
+      </div>
+      <textarea
+        bind:value={htmlInput}
+        rows="18"
+        spellcheck="false"
+        placeholder="Paste your email HTML or drop an .html file..."
+        aria-label="HTML email source"
+        class="min-h-[380px] w-full flex-1 resize-y rounded-xl border border-slate-200 bg-white p-3 font-mono text-xs leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+      ></textarea>
+    </div>
+
+    <!-- Right: Sandboxed email preview -->
+    <div class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/60">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+          Sandboxed Email Preview
+        </span>
+
+        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] dark:border-slate-700 dark:bg-slate-800">
+          <button
+            type="button"
+            onclick={() => (viewport = 'desktop')}
+            class="rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer {viewport === 'desktop'
+              ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
+          >
+            Desktop
+          </button>
+          <button
+            type="button"
+            onclick={() => (viewport = 'mobile')}
+            class="rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer {viewport === 'mobile'
+              ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+              : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'}"
+          >
+            Mobile (375px)
+          </button>
+        </div>
+      </div>
+
+      {#if sanitized && sanitized.blockedRemoteImages > 0 && !allowRemoteImages}
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          <span>{sanitized.blockedRemoteImages} remote image(s)/tracker(s) blocked.</span>
+          <button
+            type="button"
+            onclick={() => (allowRemoteImages = true)}
+            class="rounded-lg border border-amber-300 bg-white px-2.5 py-0.5 font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-slate-900 dark:text-amber-200 cursor-pointer"
+          >
+            Load remote images
+          </button>
+        </div>
+      {/if}
+
+      {#if detectedOtp || verificationLinks.length > 0}
+        <div class="flex flex-wrap items-center gap-2 border-b border-indigo-200/80 bg-indigo-50/70 px-4 py-2 text-xs text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-200">
+          {#if detectedOtp}
+            <span class="inline-flex items-center gap-1.5">
+              <span>Detected OTP:</span>
+              <code class="rounded bg-white px-1.5 py-0.5 font-mono font-bold text-indigo-700 dark:bg-slate-900 dark:text-indigo-300">{detectedOtp}</code>
+            </span>
+          {/if}
+          {#if verificationLinks.length > 0}
+            <span class="inline-flex items-center gap-1">
+              <span>Verification links found:</span>
+              <strong class="font-mono">{verificationLinks.length}</strong>
+            </span>
+          {/if}
+        </div>
+      {/if}
+
+      <div class="flex flex-1 justify-center p-3">
+        {#if srcDoc}
+          <iframe
+            title="HTML email template preview"
+            sandbox="allow-popups allow-popups-to-escape-sandbox"
+            srcdoc={srcDoc}
+            class="min-h-[380px] rounded-xl border border-slate-200 bg-white transition-all dark:border-slate-700 {viewport === 'mobile'
+              ? 'w-[375px] max-w-full'
+              : 'w-full'}"
+          ></iframe>
+        {:else}
+          <p class="self-center text-sm italic text-slate-500 dark:text-slate-400">
+            Paste or upload an HTML file to preview it here.
+          </p>
+        {/if}
+      </div>
+    </div>
+  </div>
+</article>

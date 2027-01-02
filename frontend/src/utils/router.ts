@@ -1,14 +1,19 @@
 import { writable } from 'svelte/store';
 
-export type RoutePath = '/' | '/privacy' | '/faq' | '/contact';
+export type RoutePath = '/' | '/preview' | '/privacy' | '/faq' | '/contact';
 
-const VALID_ROUTES = new Set<RoutePath>(['/', '/privacy', '/faq', '/contact']);
+const VALID_ROUTES = new Set<RoutePath>(['/', '/preview', '/privacy', '/faq', '/contact']);
 
 const ROUTE_SEO: Record<RoutePath, { title: string; description: string }> = {
   '/': {
     title: 'SadhuGmail - Free Temporary Email | Private Disposable Inbox',
     description:
       'Create free, instant disposable @sadhugmail.com email addresses with Private Token Security, tracker & XSS protection, and automatic 24-hour deletion.',
+  },
+  '/preview': {
+    title: 'HTML Email Template Previewer - SadhuGmail',
+    description:
+      'Upload or paste an HTML email template to preview how it renders on desktop and mobile with XSS sanitization, tracker blocking, and OTP detection.',
   },
   '/privacy': {
     title: 'Privacy Policy - SadhuGmail',

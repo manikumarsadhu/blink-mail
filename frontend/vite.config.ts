@@ -28,10 +28,20 @@ function buildNoscriptForRoute(slug: string): string {
     return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>Privacy Policy - SadhuGmail</h1><p>SadhuGmail is built for privacy-first disposable email without accounts or tracking.</p><ul><li><strong>Open vs. Private Mode:</strong> Private Access Token mode stores only a cryptographic hash of your token on the server.</li><li><strong>24-Hour Auto-Deletion:</strong> Expired or deleted inboxes, raw MIME emails, and attachments are permanently purged from disk and database.</li><li><strong>Minimal Logging:</strong> Request logs record only HTTP method, path, status code, and duration—never bodies, tokens, or email contents.</li></ul>${nav}</main></noscript>`;
   }
 
+  if (slug === 'preview') {
+    return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>HTML Email Template Previewer - SadhuGmail</h1><p>Upload or paste an HTML email template to inspect how it renders on desktop and mobile with XSS sanitization, tracker blocking, and OTP detection — 100% locally in your browser.</p>${nav}</main></noscript>`;
+  }
+
   return `<noscript><main style="max-width:48rem;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6"><h1>Contact SadhuGmail</h1><p>Submit feature suggestions, bug reports, or abuse notices without registration. Please enable JavaScript to use the contact form.</p>${nav}</main></noscript>`;
 }
 
 const STATIC_ROUTES = [
+  {
+    slug: 'preview',
+    title: 'HTML Email Template Previewer - SadhuGmail',
+    description:
+      'Upload or paste an HTML email template to preview how it renders on desktop and mobile with XSS sanitization, tracker blocking, and OTP detection.',
+  },
   {
     slug: 'faq',
     title: 'Frequently Asked Questions - SadhuGmail',

@@ -4,6 +4,7 @@
 
   const navItems: { path: RoutePath; label: string }[] = [
     { path: '/', label: 'Inbox' },
+    { path: '/preview', label: 'Preview' },
     { path: '/privacy', label: 'Privacy' },
     { path: '/faq', label: 'FAQ' },
     { path: '/contact', label: 'Contact' },
